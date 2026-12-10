@@ -218,6 +218,37 @@
       line-height: 1.5;
     }
 
+    .hero p#mainSub {
+      margin-top: 12px;
+      padding: 12px 16px;
+      max-width: 960px;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #f8fafc;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-left: 4px solid #34d399;
+      border-radius: 10px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .hero p#mainSub strong {
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      .hero p#mainSub {
+        font-size: 0.88rem;
+        line-height: 1.52;
+        padding: 10px 12px;
+        margin-top: 10px;
+        text-align: left;
+      }
+    }
+
     .main-wrap {
       margin-top: -46px;
       padding: 0 20px;
@@ -1607,7 +1638,7 @@
       </div>
 
       <h1 id="mainTitle">Qualidade do Ar — Rede FioAres Amazônia</h1>
-      <p id="mainSub">Painel inteligente com detecção automática 24h nas 5 estações oficiais da Fiocruz/MMA: Santarém (Ufopa), Belém, Manaus, Porto Velho e Rio Branco.</p>
+      <p id="mainSub">Todos os dados apresentados em tempo real são <strong>certificados conforme as normas vigentes do CONAMA (Resoluções nº 506/2024 e nº 518/2026)</strong>, constituindo o <strong>único monitoramento oficial do oeste do Pará</strong> e integrando a rede das 5 estações oficiais: Santarém, Belém, Manaus, Porto Velho e Rio Branco.</p>
     </div>
   </header>
 
@@ -2170,7 +2201,7 @@ const I18N = {
     countdownPrefix: '🔄 Próxima varredura em: ',
     installBtn: '📲 Instalar Aplicativo',
     mainTitlePrefix: 'Qualidade do Ar — ',
-    mainSub: 'Painel inteligente com detecção automática 24h nas 5 estações oficiais da Fiocruz/MMA: Santarém (Ufopa), Belém, Manaus, Porto Velho e Rio Branco.',
+    mainSub: 'Todos os dados apresentados em tempo real são <strong>certificados conforme as normas vigentes do CONAMA (Resoluções nº 506/2024 e nº 518/2026)</strong>, constituindo o <strong>único monitoramento oficial do oeste do Pará</strong> e integrando a rede das 5 estações oficiais: Santarém, Belém, Manaus, Porto Velho e Rio Branco.',
     stationsHeader: '🇧🇷 Escolha a Estação da Rede FioAres no Brasil (Tempo Real):',
     checkingMMA: '⏳ Verificando as 5 estações no servidor do MMA...',
     monthLabel: '🗓️ Mês:',
@@ -2305,7 +2336,7 @@ const I18N = {
     countdownPrefix: '🔄 Next scan in: ',
     installBtn: '📲 Install App',
     mainTitlePrefix: 'Air Quality — ',
-    mainSub: 'Real-time intelligence dashboard with 24/7 automated detection across 5 official Fiocruz/MMA stations: Santarém (Ufopa), Belém, Manaus, Porto Velho, and Rio Branco.',
+    mainSub: 'All real-time data presented are <strong>certified in accordance with current CONAMA standards (Resolutions No. 506/2024 and No. 518/2026)</strong>, constituting the <strong>sole official monitoring in western Pará</strong> and integrating the network of 5 official stations: Santarém, Belém, Manaus, Porto Velho, and Rio Branco.',
     stationsHeader: '🇧🇷 Select FioAres Network Station in Brazil (Real-Time):',
     checkingMMA: '⏳ Checking 5 stations on MMA server...',
     monthLabel: '🗓️ Month:',
@@ -2462,7 +2493,7 @@ function applyLanguage() {
   if (installAppBtn) installAppBtn.textContent = t.installBtn;
 
   const mainSub = document.getElementById('mainSub');
-  if (mainSub) mainSub.textContent = t.mainSub;
+  if (mainSub) mainSub.innerHTML = t.mainSub;
 
   const stationsHeader = document.getElementById('stationsHeader');
   if (stationsHeader) stationsHeader.textContent = t.stationsHeader;
