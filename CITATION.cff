@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Se você utilizar este software, painel ou rotinas de processamento de dados em pesquisas, relatórios ou sistemas, cite conforme os metadados abaixo."
 title: "Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia"
-version: "3.0.0"
+version: "3.1.0"
 date-released: "2026-12-10"
 type: software
 license: MIT

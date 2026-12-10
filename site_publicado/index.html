@@ -2377,8 +2377,8 @@
         <a class="os-pill-link os-pill-github" href="https://github.com/DigaoGomes01/Fioares_AR_UFOPA" target="_blank" rel="noopener noreferrer">
           <span>💻</span> GitHub Oficial
         </a>
-        <a class="os-pill-link os-pill-doi" id="zenodoDoiLink" href="https://github.com/DigaoGomes01/Fioares_AR_UFOPA/releases/tag/v3.0.0" target="_blank" rel="noopener noreferrer">
-          <span>🏅</span> <span id="zenodoDoiText">Zenodo DOI · v3.0.0</span>
+        <a class="os-pill-link os-pill-doi" id="zenodoDoiLink" href="https://github.com/DigaoGomes01/Fioares_AR_UFOPA/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">
+          <span>🏅</span> <span id="zenodoDoiText">Zenodo DOI · v3.1.0</span>
         </a>
         <button type="button" class="os-pill-btn os-pill-cite" id="copyAbntBtn" onclick="copyAbntCitation()">
           <span>📋</span> <span id="copyAbntLabel">Copiar Citação ABNT</span>
@@ -2400,7 +2400,7 @@
         <div id="footerAttribution" style="margin-top:5px; font-size:0.74rem;">Dados públicos abertos fornecidos pela Rede FioAres Brasil (Fiocruz / Ministério do Meio Ambiente e Mudança do Clima — MMA / Ufopa — GP.CAA &amp; ATMOS).</div>
       </div>
       <div id="secretAuthorBadge" style="text-align:center; margin-top:14px; font-size:0.75rem; color:#94a3b8; user-select:none;" data-developer="Digão Gomes" data-signature="RGlnw6NvIEdvbWVz">
-        Sistema de Monitoramento Ambiental 24h <span id="secretTrigger" style="cursor:pointer;" onclick="handleSecretClick()">•</span> v3.0
+        Sistema de Monitoramento Ambiental 24h <span id="secretTrigger" style="cursor:pointer;" onclick="handleSecretClick()">•</span> v3.1
       </div>
     </footer>
 
@@ -2540,7 +2540,7 @@
   </aside>
 
 <script src="cache_dados.js"></script>
-<script src="story_bg_stm.js"></script>
+<script src="story_bgs.js" defer></script>
 <script>
 const EMBEDDED_CACHE = window.__FIOARES_CACHE__ || {};
 
@@ -4170,7 +4170,7 @@ function filterEmbeddedByDateRange(dtIni, dtFim) {
         return r.iso >= dtIni && r.iso <= dtFim;
       }
       const dParts = r.d.split('/');
-      const isoGuess = `2026-${dParts[1]}-${dParts[0]}`;
+      const isoGuess = `${new Date().getFullYear()}-${dParts[1]}-${dParts[0]}`;
       return isoGuess >= dtIni && isoGuess <= dtFim;
     });
   });
@@ -4315,18 +4315,27 @@ async function syncCurrentStation(forceFetch = false, allowInitialMonthFallback 
     return;
   }
 
-  // Para consultas de todo o histórico (mais de 25 dias), consulta na API apenas os últimos 15 dias para respeitar o limite da API Fiocruz
-  let apiIni = dtIni;
+  // Respeita o limite de ~30 dias da API Fiocruz:
+  // - Meses completos futuros (26 a 35 dias): busca em 2 blocos (dia 01..15 e 16..fim) para nunca perder nenhum dia!
+  // - Todo o histórico (> 35 dias): busca os últimos 15 dias ao vivo e mescla com o histórico em cache.
   const dStartObj = new Date(dtIni + 'T00:00:00');
   const dEndObj = new Date(dtFim + 'T00:00:00');
   const diffDays = Math.round((dEndObj - dStartObj) / 86400000);
-  if (diffDays > 25) {
-    const recentStart = new Date(dEndObj.getTime() - 14 * 86400000);
-    apiIni = recentStart.toISOString().slice(0, 10);
-  }
 
   statusEl.textContent = `⏳ Buscando novas horas de ${st.city} no servidor FioAres/MonitorAr...`;
-  await fetchStationDateRange(selectedStationId, apiIni, dtFim);
+  if (diffDays > 25 && diffDays <= 35) {
+    const midObj = new Date(dStartObj.getTime() + 14 * 86400000);
+    const midNextObj = new Date(midObj.getTime() + 86400000);
+    const midStr = midObj.toISOString().slice(0, 10);
+    const midNextStr = midNextObj.toISOString().slice(0, 10);
+    await fetchStationDateRange(selectedStationId, dtIni, midStr);
+    await fetchStationDateRange(selectedStationId, midNextStr, dtFim);
+  } else if (diffDays > 35) {
+    const recentStart = new Date(dEndObj.getTime() - 14 * 86400000);
+    await fetchStationDateRange(selectedStationId, recentStart.toISOString().slice(0, 10), dtFim);
+  } else {
+    await fetchStationDateRange(selectedStationId, dtIni, dtFim);
+  }
   const mergedRange = filterEmbeddedByDateRange(dtIni, dtFim);
   const rows = mergedRange[selectedStationId] || [];
 
@@ -4334,6 +4343,10 @@ async function syncCurrentStation(forceFetch = false, allowInitialMonthFallback 
     stationDatasets = mergedRange;
     ensureDynamicMonthsInSelector();
     updateDashboardForCurrentStation();
+    if (document.getElementById('storyModal')?.classList.contains('open')) {
+      populateStoryDateSelector();
+      renderStoryCanvas();
+    }
     const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     statusEl.textContent = `✅ ${st.city} sincronizado às ${nowStr} (${rows.length}h reais no período)`;
   } else if (allowInitialMonthFallback && dtIni === firstDay && dtFim === todayStr) {
@@ -4691,7 +4704,7 @@ function showFioToast(msg) {
 }
 
 function copyAbntCitation() {
-  const citation = 'SIMÕES, Diego Gomes. Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia (CONAMA nº 506/2024 e nº 518/2026). Versão 3.0.0. Santarém: GP.CAA / ATMOS / UFOPA, 2026. Disponível em: https://github.com/DigaoGomes01/Fioares_AR_UFOPA. Acesso em: ' + new Date().toLocaleDateString('pt-BR') + '.';
+  const citation = 'SIMÕES, Diego Gomes. Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia (CONAMA nº 506/2024 e nº 518/2026). Versão 3.1.0. Santarém: GP.CAA / ATMOS / UFOPA, 2026. Disponível em: https://github.com/DigaoGomes01/Fioares_AR_UFOPA. Acesso em: ' + new Date().toLocaleDateString('pt-BR') + '.';
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(citation).then(() => {
       showFioToast(currentLang === 'en' ? '✅ Citation copied to clipboard!' : '✅ Citação ABNT copiada!');
@@ -4728,39 +4741,63 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-let __storyBgImg = null;
-function ensureStoryBgImage(cb) {
-  if (__storyBgImg && __storyBgImg.complete && __storyBgImg.naturalWidth > 0) {
-    cb(__storyBgImg);
+const __storyBgImgCache = {};
+function ensureStoryBgImage(stationId, cb) {
+  const sid = String(stationId || selectedStationId || '178589');
+  const cached = __storyBgImgCache[sid];
+  if (cached && cached.complete && cached.naturalWidth > 0) {
+    cb(cached);
     return;
   }
-  if (window.__STORY_BG_STM__) {
+  const bgs = window.__STORY_BGS__ || {};
+  const dataUri = bgs[sid] || bgs['178589'] || null;
+  if (dataUri) {
     const img = new Image();
-    img.onload = () => { __storyBgImg = img; cb(img); };
+    img.onload = () => { __storyBgImgCache[sid] = img; cb(img); };
     img.onerror = () => cb(null);
-    img.src = window.__STORY_BG_STM__;
+    img.src = dataUri;
   } else {
     cb(null);
   }
 }
 
+function getMergedStationRows(stationId) {
+  const sid = String(stationId || selectedStationId);
+  const byKey = new Map();
+  const addList = arr => {
+    (arr || []).forEach(r => {
+      if (r && r.iso && r.h && r.mp != null && !isNaN(Number(r.mp)) && Number(r.mp) >= 0) {
+        byKey.set(r.iso + '_' + r.h, r);
+      }
+    });
+  };
+  addList(EMBEDDED_CACHE && EMBEDDED_CACHE[sid]);
+  addList(stationDatasets && stationDatasets[sid]);
+  return Array.from(byKey.values()).sort((a, b) => (a.iso + ' ' + a.h).localeCompare(b.iso + ' ' + b.h));
+}
+
 function populateStoryDateSelector() {
   const sel = document.getElementById('storyDateSelect');
   if (!sel) return;
-  const rows = (stationDatasets && stationDatasets[selectedStationId]) || [];
-  const validDays = Array.from(new Set(rows.filter(r => r && r.iso && r.mp != null && r.mp >= 0).map(r => r.iso))).sort().reverse();
+  const allRows = getMergedStationRows(selectedStationId);
+  const validDays = Array.from(new Set(allRows.map(r => r.iso))).sort().reverse();
+  const dtIniVal = document.getElementById('dtInicio')?.value || '';
   const dtFimVal = document.getElementById('dtFim')?.value || '';
-  const prevVal = sel.value;
+  const prevStation = sel.dataset.stationId || '';
+  const prevVal = (prevStation === String(selectedStationId)) ? sel.value : '';
+  sel.dataset.stationId = String(selectedStationId);
   sel.innerHTML = '';
-  validDays.slice(0, 90).forEach(iso => {
+  validDays.forEach(iso => {
     const [y, m, d] = iso.split('-');
     const opt = document.createElement('option');
     opt.value = iso;
     opt.textContent = `${d}/${m}/${y}`;
     sel.appendChild(opt);
   });
-  if (validDays.includes(dtFimVal)) sel.value = dtFimVal;
-  else if (validDays.includes(prevVal)) sel.value = prevVal;
+  const inSelectedRange = validDays.find(d => (!dtIniVal || d >= dtIniVal) && (!dtFimVal || d <= dtFimVal));
+  if (prevVal && validDays.includes(prevVal)) sel.value = prevVal;
+  else if (validDays.includes(dtFimVal)) sel.value = dtFimVal;
+  else if (inSelectedRange) sel.value = inSelectedRange;
   else if (validDays.length > 0) sel.value = validDays[0];
 }
 
@@ -4989,7 +5026,11 @@ function drawIconCheckBadge(ctx, x, y, size, hit) {
 }
 
 function renderStoryCanvas() {
-  ensureStoryBgImage(bgImg => drawBroadcastStory(bgImg));
+  const sid = selectedStationId;
+  ensureStoryBgImage(sid, bgImg => {
+    if (sid !== selectedStationId) return;
+    drawBroadcastStory(bgImg);
+  });
 }
 
 function drawBroadcastStory(bgImg) {
@@ -5001,9 +5042,7 @@ function drawBroadcastStory(bgImg) {
   const st = (typeof STATIONS !== 'undefined' && STATIONS.find(s => s.id === selectedStationId))
     || { id: '178589', fioId: 'fioares-santarem', city: 'Santarém (PA)', sub: 'Campus Tapajós Ufopa (RU)' };
 
-  const allRows = ((stationDatasets && stationDatasets[selectedStationId]) || [])
-    .filter(r => r && r.iso && r.mp != null && r.mp >= 0)
-    .sort((a, b) => (a.iso + ' ' + a.h).localeCompare(b.iso + ' ' + b.h));
+  const allRows = getMergedStationRows(selectedStationId);
 
   const sel = document.getElementById('storyDateSelect');
   let targetIso = sel && sel.value ? sel.value : (allRows.length ? allRows[allRows.length - 1].iso : new Date().toISOString().slice(0, 10));
