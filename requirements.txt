@@ -1,0 +1,5 @@
+google-genai
+pandas
+requests
+Pillow
+python-dotenv

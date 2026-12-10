@@ -1,0 +1,69 @@
+# =============================================================================
+# Segurança, Credenciais e Configurações Privadas (NUNCA versionar)
+# =============================================================================
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+service_account.json
+config_alertas.json
+
+# =============================================================================
+# Documentos Pessoais, Administrativos, Comerciais e Propostas
+# =============================================================================
+curriculo_lattes/
+*.docx
+*.pdf
+Contrato_*.md
+Justificativa_*.md
+boletim_qualidade_ar_*.md
+boletim_legenda_latest.txt
+gerar_guia_entrevista.py
+gerar_proposta_docx.ps1
+
+# =============================================================================
+# Mídia Pesada, Reels, Saídas e Backups
+# =============================================================================
+Boletim da DELL/
+reels/
+saida/
+*.zip
+*.mp4
+*.wav
+*.bak
+*.bak_*
+index_novo.html
+True
+
+# Imagens de depuração, testes e templates pesados locais
+inspect_*.png
+dell_*.png
+chart_sample_bars.png
+cf_bot.png
+WhatsApp Image*
+modelo_referencia.png
+template_fundo.png
+atmos_cropped.png
+atmos_original_dark.png
+atmos_white_letters.png
+
+# =============================================================================
+# Dumps Brutos Locais (dados oficiais publicados ficam em site_publicado/)
+# =============================================================================
+banco_dados_*.json
+banco_dados_*.csv
+banco_historico_*.csv
+dados_fioares_*.csv
+/dados.csv
+/data.csv
+
+# =============================================================================
+# Scripts Temporários / Scratch e Cache Python / OS
+# =============================================================================
+scratch_*.py
+test_*.py
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
