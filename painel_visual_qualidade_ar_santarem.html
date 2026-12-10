@@ -2377,8 +2377,8 @@
         <a class="os-pill-link os-pill-github" href="https://github.com/DigaoGomes01/Fioares_AR_UFOPA" target="_blank" rel="noopener noreferrer">
           <span>💻</span> GitHub Oficial
         </a>
-        <a class="os-pill-link os-pill-doi" id="zenodoDoiLink" href="https://github.com/DigaoGomes01/Fioares_AR_UFOPA/releases/tag/v3.1.0" target="_blank" rel="noopener noreferrer">
-          <span>🏅</span> <span id="zenodoDoiText">Zenodo DOI · v3.1.0</span>
+        <a class="os-pill-link os-pill-doi" id="zenodoDoiLink" href="https://github.com/DigaoGomes01/Fioares_AR_UFOPA/releases/tag/v3.1.1" target="_blank" rel="noopener noreferrer">
+          <span>🏅</span> <span id="zenodoDoiText">Zenodo DOI · v3.1.1</span>
         </a>
         <button type="button" class="os-pill-btn os-pill-cite" id="copyAbntBtn" onclick="copyAbntCitation()">
           <span>📋</span> <span id="copyAbntLabel">Copiar Citação ABNT</span>
@@ -4704,7 +4704,7 @@ function showFioToast(msg) {
 }
 
 function copyAbntCitation() {
-  const citation = 'SIMÕES, Diego Gomes. Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia (CONAMA nº 506/2024 e nº 518/2026). Versão 3.1.0. Santarém: GP.CAA / ATMOS / UFOPA, 2026. Disponível em: https://github.com/DigaoGomes01/Fioares_AR_UFOPA. Acesso em: ' + new Date().toLocaleDateString('pt-BR') + '.';
+  const citation = 'SIMÕES, Diego Gomes. Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia (CONAMA nº 506/2024 e nº 518/2026). Versão 3.1.1. Santarém: GP.CAA / ATMOS / UFOPA, 2026. Disponível em: https://github.com/DigaoGomes01/Fioares_AR_UFOPA. Acesso em: ' + new Date().toLocaleDateString('pt-BR') + '.';
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(citation).then(() => {
       showFioToast(currentLang === 'en' ? '✅ Citation copied to clipboard!' : '✅ Citação ABNT copiada!');
@@ -5003,26 +5003,29 @@ function drawIconWarningTriangle(ctx, x, y, size) {
   ctx.textAlign = 'left';
 }
 
-function drawIconCheckBadge(ctx, x, y, size, hit) {
+function drawIconCheckBadge(ctx, x, y, size, hit, hitColor) {
   drawRoundedRect(ctx, x, y, size, size, 6);
-  ctx.fillStyle = hit ? '#dc2626' : '#16a34a';
+  ctx.fillStyle = hit ? (hitColor || '#d97706') : '#16a34a';
   ctx.fill();
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 3.2;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
   if (hit) {
-    ctx.moveTo(x + size * 0.28, y + size * 0.28);
-    ctx.lineTo(x + size * 0.72, y + size * 0.72);
-    ctx.moveTo(x + size * 0.72, y + size * 0.28);
-    ctx.lineTo(x + size * 0.28, y + size * 0.72);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `900 ${Math.round(size * 0.72)}px "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', x + size / 2, y + size / 2 + 1);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   } else {
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
     ctx.moveTo(x + size * 0.22, y + size * 0.52);
     ctx.lineTo(x + size * 0.44, y + size * 0.74);
     ctx.lineTo(x + size * 0.78, y + size * 0.30);
+    ctx.stroke();
   }
-  ctx.stroke();
 }
 
 function renderStoryCanvas() {
@@ -5052,7 +5055,7 @@ function drawBroadcastStory(bgImg) {
   const firstH = totalH ? dayRows[0].h.slice(0, 2) + 'h' : '00h';
   const lastH = totalH ? dayRows[totalH - 1].h.slice(0, 2) + 'h' : '23h';
   const avgMp = totalH ? dayRows.reduce((s, r) => s + Number(r.mp), 0) / totalH : 0;
-  const avgIq = totalH ? Math.round(dayRows.reduce((s, r) => s + (Number(r.iq) || calcConama506Iqar(r.mp)), 0) / totalH) : 0;
+  const avgIq = totalH ? Math.round(calcConama506Iqar(avgMp)) : 0;
 
   let peakMp = 0, peakHour = '--';
   let maxTemp = null, minHum = null;
@@ -5239,58 +5242,62 @@ function drawBroadcastStory(bgImg) {
     ctx.stroke();
   }
 
-  const pValRight = lx + lw - 18;
-  drawIconParticles(ctx, lx + 22, ly + 332, 34, '#334155');
+  const pValRight = lx + lw - 16;
+  const pLblX = lx + 62;
+  const pLblMaxW = 132;
+  const pValMaxW = 152;
+
+  drawIconParticles(ctx, lx + 20, ly + 332, 32, '#334155');
   ctx.fillStyle = '#334155';
-  ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('Concentração média', lx + 66, ly + 345);
-  ctx.fillText('de MP₂,₅:', lx + 66, ly + 365);
+  ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('Média diária', pLblX, ly + 345, pLblMaxW);
+  ctx.fillText('de MP₂,₅:', pLblX, ly + 365, pLblMaxW);
   ctx.fillStyle = '#0f172a';
-  ctx.font = '800 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '800 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatPtBrNumber(avgMp, 1)} µg/m³`, pValRight, ly + 358, 168);
+  ctx.fillText(`${formatPtBrNumber(avgMp, 1)} µg/m³`, pValRight, ly + 358, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 388);
 
-  drawIconTrend(ctx, lx + 22, ly + 408, 34, '#0f766e');
+  drawIconTrend(ctx, lx + 20, ly + 408, 32, '#0f766e');
   ctx.fillStyle = '#334155';
-  ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('Pico horário de', lx + 66, ly + 422);
-  ctx.fillText('MP₂,₅:', lx + 66, ly + 442);
+  ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('Pico horário', pLblX, ly + 422, pLblMaxW);
+  ctx.fillText('de MP₂,₅:', pLblX, ly + 442, pLblMaxW);
   ctx.fillStyle = '#0f172a';
-  ctx.font = '800 25px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '800 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatPtBrNumber(peakMp, 1)} µg/m³`, pValRight, ly + 426, 174);
+  ctx.fillText(`${formatPtBrNumber(peakMp, 1)} µg/m³`, pValRight, ly + 426, pValMaxW);
   ctx.fillStyle = '#475569';
-  ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`(${peakHour})`, pValRight, ly + 452, 174);
+  ctx.font = '700 17px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(`(${peakHour})`, pValRight, ly + 452, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 470);
 
-  drawIcon24h(ctx, lx + 22, ly + 488, 34, '#1e293b');
+  drawIcon24h(ctx, lx + 20, ly + 488, 32, '#1e293b');
   ctx.fillStyle = '#334155';
-  ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('Maior média', lx + 66, ly + 502);
-  ctx.fillText('móvel de 24h:', lx + 66, ly + 522);
+  ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('Maior média', pLblX, ly + 502, pLblMaxW);
+  ctx.fillText('móvel 24h:', pLblX, ly + 522, pLblMaxW);
   ctx.fillStyle = '#0f172a';
-  ctx.font = '800 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '800 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatPtBrNumber(max24hAvg, 1)} µg/m³`, pValRight, ly + 514, 174);
+  ctx.fillText(`${formatPtBrNumber(max24hAvg, 1)} µg/m³`, pValRight, ly + 514, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 544);
 
-  drawIconClock(ctx, lx + 22, ly + 562, 34, '#1e293b');
+  drawIconClock(ctx, lx + 20, ly + 562, 32, '#1e293b');
   ctx.fillStyle = '#334155';
-  ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('Horas com MP₂,₅', lx + 66, ly + 576);
-  ctx.fillText('> 15 µg/m³:', lx + 66, ly + 596);
+  ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('Horas com', pLblX, ly + 576, pLblMaxW);
+  ctx.fillText('MP₂,₅ > 15:', pLblX, ly + 596, pLblMaxW);
   ctx.fillStyle = '#0f172a';
-  ctx.font = '800 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '800 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatPtBrNumber(over15Pct, 1)}%`, pValRight, ly + 580, 174);
+  ctx.fillText(`${formatPtBrNumber(over15Pct, 1)}%`, pValRight, ly + 580, pValMaxW);
   ctx.fillStyle = '#475569';
   ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`(${over15Count} de ${totalH} horas)`, pValRight, ly + 603, 174);
+  ctx.fillText(`(${over15Count} de ${totalH} horas)`, pValRight, ly + 603, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 622);
 
@@ -5317,11 +5324,11 @@ function drawBroadcastStory(bgImg) {
   drawWhiteCardWithGreenHeader(rx, ry, rw, rh, 86);
   drawIconBars(ctx, rx + 20, ry + 20, 42, '#86efac');
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 27px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('CONCENTRAÇÃO HORÁRIA DE MP₂,₅', rx + 76, ry + 43);
+  ctx.font = '800 25px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('CONCENTRAÇÃO HORÁRIA DE MP₂,₅', rx + 76, ry + 42, rw - 94);
   ctx.fillStyle = '#dcfce7';
-  ctx.font = '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`${stationLabel} - ${dateLong} (${firstH} às ${lastH})`, rx + 76, ry + 70);
+  ctx.font = '600 15.5px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(`${stationLabel} • ${dateLong} (${firstH} às ${lastH})`, rx + 76, ry + 69, rw - 94);
 
   const cLeft = rx + 84;
   const cTop = ry + 126;
@@ -5406,7 +5413,28 @@ function drawBroadcastStory(bgImg) {
 
   const omsBoxW = 114, omsBoxH = 56;
   const omsX = cLeft + cWidth - omsBoxW - 4;
-  const omsY = Math.max(cTop + 6, y15 - omsBoxH - 10);
+  // Detect tallest bar overlapping the OMS badge horizontal zone so the badge NEVER covers bars or numbers!
+  let maxBarUnderOms = 15;
+  dayRows.forEach((r, i) => {
+    const bxCenter = cLeft + i * slotW + slotW / 2;
+    if (bxCenter >= omsX - 10 && bxCenter <= omsX + omsBoxW + 10) {
+      if (Number(r.mp) > maxBarUnderOms) maxBarUnderOms = Number(r.mp);
+    }
+  });
+  const highestObstacleY = Math.min(y15, valToY(maxBarUnderOms) - 26);
+  const omsY = Math.max(cTop + 4, highestObstacleY - omsBoxH - 8);
+  // Subtle leader line connecting badge down to the 15 ug/m3 dashed line when elevated above bars
+  if (omsY + omsBoxH + 14 < y15) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(185, 28, 28, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(omsX + omsBoxW / 2, omsY + omsBoxH);
+    ctx.lineTo(omsX + omsBoxW / 2, y15);
+    ctx.stroke();
+    ctx.restore();
+  }
   drawRoundedRect(ctx, omsX, omsY, omsBoxW, omsBoxH, 10);
   ctx.fillStyle = '#cc2929';
   ctx.fill();
@@ -5444,8 +5472,8 @@ function drawBroadcastStory(bgImg) {
   drawWhiteCardWithGreenHeader(blx, bly, blw, blh, 74);
   drawIconBars(ctx, blx + 18, bly + 18, 36, '#86efac');
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 19px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('DISTRIBUIÇÃO HORÁRIA DA QUALIDADE DO AR', blx + 66, bly + 36);
+  ctx.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('DISTRIBUIÇÃO HORÁRIA DA QUALIDADE DO AR', blx + 66, bly + 36, blw - 82);
   ctx.fillStyle = '#dcfce7';
   ctx.font = '600 18px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(`(${totalH} horas)`, blx + 66, bly + 60);
@@ -5502,13 +5530,13 @@ function drawBroadcastStory(bgImg) {
   ctx.font = '800 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText('EPISÓDIOS CRÍTICOS', brx + 82, bry + 36);
   ctx.fillStyle = '#dcfce7';
-  ctx.font = '600 19px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('(CONAMA nº 518/2026)', brx + 82, bry + 61);
+  ctx.font = '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(`CONAMA nº 518/2026 • Máx. 24h: ${formatPtBrNumber(max24hAvg, 1)} µg/m³`, brx + 82, bry + 60, brw - 98);
 
   const critRows = [
-    { label: 'Atenção:',    rule: '≥ 50 µg/m³',  hit: max24hAvg >= 50,  bg: '#fef3c7', labelColor: '#b45309' },
-    { label: 'Alerta:',     rule: '> 105 µg/m³', hit: max24hAvg > 105,  bg: '#fee2e2', labelColor: '#b91c1c' },
-    { label: 'Emergência:', rule: '≥ 150 µg/m³', hit: max24hAvg >= 150, bg: '#f3e8ff', labelColor: '#7e22ce' }
+    { label: 'Atenção:',    rule: '≥ 50 µg/m³',  hit: max24hAvg >= 50,  bg: '#fef3c7', labelColor: '#b45309', hitColor: '#d97706' },
+    { label: 'Alerta:',     rule: '≥ 105 µg/m³', hit: max24hAvg >= 105, bg: '#fee2e2', labelColor: '#b91c1c', hitColor: '#dc2626' },
+    { label: 'Emergência:', rule: '≥ 150 µg/m³', hit: max24hAvg >= 150, bg: '#f3e8ff', labelColor: '#7e22ce', hitColor: '#7e22ce' }
   ];
 
   critRows.forEach((cr, idx) => {
@@ -5516,19 +5544,24 @@ function drawBroadcastStory(bgImg) {
     drawRoundedRect(ctx, brx + 16, py, brw - 32, 54, 14);
     ctx.fillStyle = cr.bg;
     ctx.fill();
+    if (cr.hit) {
+      ctx.strokeStyle = cr.hitColor;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
 
     ctx.fillStyle = cr.labelColor;
-    ctx.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(cr.label, brx + 30, py + 35);
+    ctx.font = '800 21px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(cr.label, brx + 28, py + 35, 136);
 
     ctx.fillStyle = '#0f172a';
-    ctx.font = '700 21px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(cr.rule, brx + 178, py + 35);
+    ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(cr.rule, brx + 168, py + 35, 132);
 
-    drawIconCheckBadge(ctx, brx + 314, py + 13, 28, cr.hit);
-    ctx.fillStyle = cr.hit ? '#b91c1c' : '#0f172a';
-    ctx.font = '800 20px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(cr.hit ? 'Atingido' : 'Não atingido', brx + 350, py + 34);
+    drawIconCheckBadge(ctx, brx + 312, py + 13, 28, cr.hit, cr.hitColor);
+    ctx.fillStyle = cr.hit ? cr.labelColor : '#14532d';
+    ctx.font = '800 19px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(cr.hit ? 'Atingido' : 'Não atingido', brx + 348, py + 34, 132);
   });
 
   // 8. BOTTOM INSTITUTIONAL FOOTER BAR
