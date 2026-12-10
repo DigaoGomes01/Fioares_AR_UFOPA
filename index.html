@@ -5531,7 +5531,7 @@ function drawBroadcastStory(bgImg) {
   ctx.fillText('EPISÓDIOS CRÍTICOS', brx + 82, bry + 36);
   ctx.fillStyle = '#dcfce7';
   ctx.font = '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`CONAMA nº 518/2026 • Máx. 24h: ${formatPtBrNumber(max24hAvg, 1)} µg/m³`, brx + 82, bry + 60, brw - 98);
+  ctx.fillText(`CONAMA 518/2026 (média móvel 24h: ${formatPtBrNumber(max24hAvg, 1)} µg/m³)`, brx + 82, bry + 60, brw - 98);
 
   const critRows = [
     { label: 'Atenção:',    rule: '≥ 50 µg/m³',  hit: max24hAvg >= 50,  bg: '#fef3c7', labelColor: '#b45309', hitColor: '#d97706' },
