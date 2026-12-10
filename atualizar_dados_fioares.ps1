@@ -50,17 +50,29 @@ function Get-ConamaIqar([double]$mp) {
     return [Math]::Min(500, [Math]::Round(400.0 + ($mp - 300.0)))
 }
 
-# 2. Carrega EMBEDDED_CACHE de index.html
-Write-Host "2. Carregando cache existente em index.html..." -ForegroundColor Cyan
-$indexContent = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
-$prefix = "const EMBEDDED_CACHE = "
-$startIndex = $indexContent.IndexOf($prefix)
-if ($startIndex -lt 0) { throw "EMBEDDED_CACHE nao encontrado em index.html" }
-$jsonStartIndex = $startIndex + $prefix.Length
-$lineEndIndex = $indexContent.IndexOf("`n", $jsonStartIndex)
-if ($lineEndIndex -lt 0) { $lineEndIndex = $indexContent.Length }
-$existingJson = $indexContent.Substring($jsonStartIndex, $lineEndIndex - $jsonStartIndex).TrimEnd("`r;`n ")
-$cacheObj = $existingJson | ConvertFrom-Json
+# 2. Carrega cache de cache_dados.js (v3.0+) ou fallback de EMBEDDED_CACHE em index.html
+$cacheJsPath = Join-Path $ScriptDir "cache_dados.js"
+$useExternalCacheJs = Test-Path $cacheJsPath
+if ($useExternalCacheJs) {
+    Write-Host "2. Carregando cache existente em cache_dados.js..." -ForegroundColor Cyan
+    $cacheContent = [System.IO.File]::ReadAllText($cacheJsPath, [System.Text.Encoding]::UTF8)
+    $cachePrefix = "window.__FIOARES_CACHE__ = "
+    $cStart = $cacheContent.IndexOf($cachePrefix)
+    if ($cStart -lt 0) { throw "window.__FIOARES_CACHE__ nao encontrado em cache_dados.js" }
+    $existingJson = $cacheContent.Substring($cStart + $cachePrefix.Length).Trim().TrimEnd(";`r`n ")
+    $cacheObj = $existingJson | ConvertFrom-Json
+} else {
+    Write-Host "2. Carregando cache existente em index.html..." -ForegroundColor Cyan
+    $indexContent = [System.IO.File]::ReadAllText($indexPath, [System.Text.Encoding]::UTF8)
+    $prefix = "const EMBEDDED_CACHE = "
+    $startIndex = $indexContent.IndexOf($prefix)
+    if ($startIndex -lt 0) { throw "EMBEDDED_CACHE nao encontrado em index.html" }
+    $jsonStartIndex = $startIndex + $prefix.Length
+    $lineEndIndex = $indexContent.IndexOf("`n", $jsonStartIndex)
+    if ($lineEndIndex -lt 0) { $lineEndIndex = $indexContent.Length }
+    $existingJson = $indexContent.Substring($jsonStartIndex, $lineEndIndex - $jsonStartIndex).TrimEnd("`r;`n ")
+    $cacheObj = $existingJson | ConvertFrom-Json
+}
 
 # 3. Mescla novos dados
 Write-Host "3. Mesclando medicoes recentes..." -ForegroundColor Cyan
@@ -137,14 +149,21 @@ foreach ($st in $resp) {
     Write-Host "   $($st.noEstacao) ($stId): $($sortedRows.Count) registros totais. Ultimo: $($lastR.iso) $($lastR.h)" -ForegroundColor Gray
 }
 
-# 4. Grava index.html e painel
-Write-Host "4. Regravando index.html e painel..." -ForegroundColor Cyan
+# 4. Grava cache_dados.js (v3.0+) ou index.html legado
 $newCacheJson = $cacheObj | ConvertTo-Json -Compress -Depth 10
-$newIndexContent = $indexContent.Substring(0, $jsonStartIndex) + $newCacheJson + ";" + $indexContent.Substring($lineEndIndex)
-[System.IO.File]::WriteAllText($indexPath, $newIndexContent, [System.Text.Encoding]::UTF8)
+if ($useExternalCacheJs) {
+    Write-Host "4. Regravando cache_dados.js (raiz e site_publicado)..." -ForegroundColor Cyan
+    $newCacheJs = "window.__FIOARES_CACHE__ = " + $newCacheJson + ";`n"
+    [System.IO.File]::WriteAllText($cacheJsPath, $newCacheJs, [System.Text.Encoding]::UTF8)
+    [System.IO.File]::WriteAllText((Join-Path $sitePubDir "cache_dados.js"), $newCacheJs, [System.Text.Encoding]::UTF8)
+} else {
+    Write-Host "4. Regravando index.html e painel..." -ForegroundColor Cyan
+    $newIndexContent = $indexContent.Substring(0, $jsonStartIndex) + $newCacheJson + ";" + $indexContent.Substring($lineEndIndex)
+    [System.IO.File]::WriteAllText($indexPath, $newIndexContent, [System.Text.Encoding]::UTF8)
 
-if (Test-Path $painelPath) {
-    [System.IO.File]::WriteAllText($painelPath, $newIndexContent, [System.Text.Encoding]::UTF8)
+    if (Test-Path $painelPath) {
+        [System.IO.File]::WriteAllText($painelPath, $newIndexContent, [System.Text.Encoding]::UTF8)
+    }
 }
 
 # 5. Exporta arquivos CSV

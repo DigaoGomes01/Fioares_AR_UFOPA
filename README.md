@@ -21,7 +21,9 @@ Plataforma web (PWA) e pipeline automatizado 24h de monitoramento, análise esta
   - Correlação Temperatura × Umidade Relativa;
   - Visualização 3D interativa (`site_publicado/index_3d.html`).
 - **Tradução para Linguagem Cidadã (PT/EN):** Interface bilíngue (Português/Inglês) com guia prático de saúde para população geral e grupos sensíveis.
-- **Ciência Aberta e Portabilidade:** Download direto da série histórica completa em CSV com cabeçalhos CORS liberados (`/dados.csv`, `/data.csv`, `/fioares_amazon_air_quality_2026.csv`) para uso imediato em Python, R e ferramentas GIS.
+- **Gerador de Boletim Story 1080×1920 em 1 Clique (v3.0):** Gera ao vivo no navegador o boletim vertical padrão broadcast (foto aérea de Santarém, Panorama do Dia, gráfico horário de MP₂,₅ com linha OMS 15 µg/m³, rosca de distribuição horária e quadro de episódios críticos CONAMA nº 518/2026) pronto para WhatsApp e Instagram.
+- **Arquitetura Ultraleve & Open Graph (v3.0):** Histórico desacoplado em `cache_dados.js` (HTML ~88% mais leve no 4G) + capa oficial `og-cover-fioares.png` (1200×630) para prévia profissional em redes sociais e mensageiros.
+- **Ciência Aberta e Portabilidade:** Download direto da série histórica completa em CSV com cabeçalhos CORS liberados (`/dados.csv`, `/data.csv`, `/fioares_amazon_air_quality_2026.csv`), cópia de citação ABNT em 1 clique e registro no Zenodo (DOI).
 - **PWA Instalável:** Suporte a instalação em Android, iOS e Desktop (`manifest.json` + `sw.js`).
 - **Pipeline de Automação 24h:** Scripts PowerShell e Python para sincronização da API FioAres, atualização do cache embutido, geração de boletins visuais e envio opcional de alertas.
 

@@ -1,7 +1,10 @@
-const CACHE_NAME = 'fioares-pwa-v4';
+const CACHE_NAME = 'fioares-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
+  './cache_dados.js',
+  './story_bg_stm.js',
+  './og-cover-fioares.png',
   './manifest.json',
   './favicon.ico',
   './favicon-32x32.png',
