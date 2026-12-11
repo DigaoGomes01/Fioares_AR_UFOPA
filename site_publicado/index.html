@@ -2026,7 +2026,7 @@
           <div class="kpi-value" id="kpiIqValue">BOA <span class="kpi-unit">(Média: 31 pts)</span></div>
         </div>
         <div class="kpi-explain" id="kpiIqExplain">
-          <strong>O que significa?</strong> Pela Resolução CONAMA nº 506/2024, índices de <strong>0 a 40</strong> recebem classificação verde (Boa), com MP<sub>2,5</sub> até 15 µg/m³ (Padrão Final OMS).
+          <strong>O que significa?</strong> Pela Resolução CONAMA nº 506/2024, índices de <strong>0 a 40</strong> recebem classificação verde (Boa), com MP<sub>2,5</sub> de 0 a 25 µg/m³.
         </div>
       </div>
 
@@ -2132,8 +2132,8 @@
         <div class="scale-bar-wrap">
           <div class="pointer" id="scalePointer">📍 Santarém: IQAr 21 a 40</div>
           <div class="scale-bar">
-            <div class="sb-1" title="N1 - Boa: IQAr 0–40 | MP2,5 0–15 µg/m³">🟢 BOA (0–40)</div>
-            <div class="sb-2" title="N2 - Moderada: IQAr 41–80 | MP2,5 >15–50 µg/m³">🟡 MODERADA (41–80)</div>
+            <div class="sb-1" title="N1 - Boa: IQAr 0–40 | MP2,5 0–25 µg/m³">🟢 BOA (0–40)</div>
+            <div class="sb-2" title="N2 - Moderada: IQAr 41–80 | MP2,5 >25–50 µg/m³">🟡 MODERADA (41–80)</div>
             <div class="sb-3" title="N3 - Ruim: IQAr 81–120 | MP2,5 >50–75 µg/m³">🟠 RUIM (81–120)</div>
             <div class="sb-4" title="N4 - Muito Ruim: IQAr 121–200 | MP2,5 >75–125 µg/m³">🔴 MUITO RUIM (121–200)</div>
             <div class="sb-5" title="N5 - Péssima: IQAr 201–400 | MP2,5 >125 µg/m³">🟣 PÉSSIMA (&gt;200)</div>
@@ -2147,7 +2147,7 @@
 
         <div class="warn-box">
           <h4>🔬 O que é o "MP<sub>2,5</sub>" medido pelas 5 estações?</h4>
-          <p>São micropartículas finas de fumaça e fuligem <strong>30 vezes mais finas que um fio de cabelo</strong>. Pela Resolução CONAMA nº 506/2024 e diretrizes da OMS: concentrações até <strong>15 µg/m³</strong> são <strong>Boa</strong> (Padrão Final PF); de <strong>15 a 50 µg/m³</strong> são <strong>Moderada</strong>; de <strong>50 a 75 µg/m³</strong> são <strong>Ruim</strong>; de <strong>75 a 125 µg/m³</strong> são <strong>Muito Ruim</strong>; e acima de <strong>125 µg/m³</strong> atingem o nível <strong>Péssima</strong>.</p>
+          <p>São micropartículas finas de fumaça e fuligem <strong>30 vezes mais finas que um fio de cabelo</strong>. Pela Resolução CONAMA nº 506/2024: concentrações de <strong>0 a 25 µg/m³</strong> são <strong>Boa</strong> (diretriz OMS: 15 µg/m³); de <strong>25 a 50 µg/m³</strong> são <strong>Moderada</strong>; de <strong>50 a 75 µg/m³</strong> são <strong>Ruim</strong>; de <strong>75 a 125 µg/m³</strong> são <strong>Muito Ruim</strong>; e acima de <strong>125 µg/m³</strong> atingem o nível <strong>Péssima</strong>.</p>
         </div>
       </div>
 
@@ -2175,8 +2175,8 @@
         <canvas id="hourlyChart"></canvas>
       </div>
       <div class="legend-pills">
-        <span class="legend-pill"><span class="dot" style="background:#0a6e3f"></span> 0 a 15 µg/m³: Boa (Padrão Final OMS / CONAMA 506)</span>
-        <span class="legend-pill"><span class="dot" style="background:#a86602"></span> 15,1 a 50 µg/m³: Moderada</span>
+        <span class="legend-pill"><span class="dot" style="background:#0a6e3f"></span> 0 a 25 µg/m³: Boa (CONAMA 506/2024)</span>
+        <span class="legend-pill"><span class="dot" style="background:#a86602"></span> 25,1 a 50 µg/m³: Moderada</span>
         <span class="legend-pill"><span class="dot" style="background:#c2410c"></span> 50,1 a 75 µg/m³: Ruim</span>
         <span class="legend-pill"><span class="dot" style="background:#b91c1c"></span> 75,1 a 125 µg/m³: Muito Ruim</span>
         <span class="legend-pill"><span class="dot" style="background:#6b21a8"></span> Acima de 125 µg/m³: Péssima</span>
@@ -2209,7 +2209,7 @@
         <div class="rec-item">
           <div class="rec-icon">🏃‍♂️</div>
           <h4>Exercícios ao ar livre</h4>
-          <p>Olhe o gráfico "Qual o melhor e o pior horário do dia" acima: dê preferência às horas com barras verdes (abaixo de 15 µg/m³) e evite o sol forte entre 13h e 16h.</p>
+          <p>Olhe o gráfico "Qual o melhor e o pior horário do dia" acima: dê preferência às horas com barras verdes (até 25 µg/m³) e evite o sol forte entre 13h e 16h.</p>
         </div>
         <div class="rec-item">
           <div class="rec-icon">🪟</div>
@@ -2249,7 +2249,7 @@
               <tr style="border-bottom: 1px solid var(--border-subtle);">
                 <td style="padding: 9px 12px; font-weight: 800; color: #0a6e3f;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#0a6e3f;margin-right:6px;"></span>N1 — Boa</td>
                 <td style="padding: 9px 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;">0 a 40</td>
-                <td style="padding: 9px 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;">0 a 15 µg/m³</td>
+                <td style="padding: 9px 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;">0 a 25 µg/m³</td>
                 <td style="padding: 9px 12px;">Qualidade do ar considerada satisfatória, não apresentando risco à saúde.</td>
                 <td style="padding: 9px 12px;">Atividades físicas ao ar livre totalmente liberadas.</td>
                 <td style="padding: 9px 12px;">Atividades normais sem qualquer restrição.</td>
@@ -2257,7 +2257,7 @@
               <tr style="border-bottom: 1px solid var(--border-subtle); background: rgba(254, 240, 138, 0.32);">
                 <td style="padding: 9px 12px; font-weight: 800; color: #a86602;"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#a86602;margin-right:6px;"></span>N2 — Moderada</td>
                 <td style="padding: 9px 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;">41 a 80</td>
-                <td style="padding: 9px 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;">&gt; 15 a 50 µg/m³</td>
+                <td style="padding: 9px 12px; font-weight: 700; font-family:'JetBrains Mono',monospace;">&gt; 25 a 50 µg/m³</td>
                 <td style="padding: 9px 12px;">Pessoas de grupos sensíveis podem apresentar sintomas leves (tosse seca, cansaço). População em geral não é afetada.</td>
                 <td style="padding: 9px 12px;">Reduzir esforço físico pesado ao ar livre; manter-se hidratado.</td>
                 <td style="padding: 9px 12px;">Pode realizar atividades ao ar livre normalmente.</td>
@@ -2602,7 +2602,7 @@ const I18N = {
     badgeVeryBad: '🔴 Muito Ruim',
     badgePessima: '🟣 Péssima',
     kpiIqExplain: '<strong>Em {0}:</strong> O índice IQAr variou de <strong>{1} a {2}</strong> no período (Resolução CONAMA 506/2024: 0 a 40 = Boa; 41 a 80 = Moderada; 81 a 120 = Ruim; 121 a 200 = Muito Ruim; > 200 = Péssima).',
-    kpiMpExplain: '<strong>Diretriz OMS / CONAMA (15 µg/m³):</strong> Das {0}h analisadas em {1}, <strong>{2}h ({3}%)</strong> ficaram acima de 15 µg/m³ (teto da faixa Boa).',
+    kpiMpExplain: '<strong>Diretriz OMS (15 µg/m³):</strong> Das {0}h analisadas em {1}, <strong>{2}h ({3}%)</strong> ficaram acima de 15 µg/m³ (valor-guia diário da OMS).',
     kpiPeakExplain: '<strong>Quando aconteceu?</strong> Dia <strong>{0} às {1}</strong> em {2}.',
     kpiWeatherExplain: '<strong>Extremos na estação:</strong> Temperatura máxima em <strong>{0} às {1}</strong> e umidade mínima de <strong>{2}%</strong>.',
     comparisonTitle: '🌎 Comparativo Entre as 5 Estações Brasileiras da Rede FioAres',
@@ -2620,7 +2620,7 @@ const I18N = {
     laymanTitle: '💡 Como o site atualiza sozinho 24 horas por dia?',
     laymanBody: 'Este aplicativo possui um <strong>detector automático embutido</strong>: a cada 3 minutos ele consulta diretamente os servidores do Ministério do Meio Ambiente (<code>monitorar-backend.mma.gov.br</code>). Assim que o sensor da Ufopa ou das outras capitais grava uma nova hora, o painel detecta e atualiza os gráficos na tela sem você precisar fazer nada.',
     warnTitle: '🔬 O que é o "MP<sub>2,5</sub>" medido pelas 5 estações?',
-    warnBody: 'São micropartículas finas de fumaça e fuligem <strong>30 vezes mais finas que um fio de cabelo</strong>. Pela <strong>CONAMA nº 506/2024</strong>: até <strong>15 µg/m³</strong> = Boa (OMS); 15–50 = Moderada; 50–75 = Ruim; 75–125 = Muito Ruim; &gt;125 = Péssima. Pela nova <strong>CONAMA nº 518/2026</strong> (média 24h), episódios críticos iniciam em <strong>50 µg/m³ (Atenção)</strong>, <strong>105 µg/m³ (Alerta)</strong> e <strong>150 µg/m³ (Emergência)</strong>.',
+    warnBody: 'São micropartículas finas de fumaça e fuligem <strong>30 vezes mais finas que um fio de cabelo</strong>. Pela <strong>CONAMA nº 506/2024</strong>: <strong>0–25 µg/m³</strong> = Boa (diretriz OMS: 15 µg/m³); >25–50 = Moderada; >50–75 = Ruim; >75–125 = Muito Ruim; &gt;125 = Péssima. Pela nova <strong>CONAMA nº 518/2026</strong> (média 24h), episódios críticos iniciam em <strong>50 µg/m³ (Atenção)</strong>, <strong>105 µg/m³ (Alerta)</strong> e <strong>150 µg/m³ (Emergência)</strong>.',
     diurnalTitle: '⏰ Qual o melhor e o pior horário do dia?',
     diurnalSub: 'Média de fumaça (MP<sub>2,5</sub>) em cada hora do dia na estação selecionada:',
     diurnalTip: '👉 Barras verdes = horário costumava estar limpo | Barras laranjas/vermelhas = horários de maior acúmulo de fumaça.',
@@ -2636,8 +2636,8 @@ const I18N = {
     hourlyLineOms: 'Limite Recomendado OMS (15 µg/m³)',
     hourlyBarMp: 'Fumaça MP2,5 Medida (µg/m³)',
     hourlyYAxis: 'Concentração de Fumaça MP2,5 (µg/m³)',
-    legendPill1: '0 a 15 µg/m³: Boa (Padrão Final OMS / CONAMA 506)',
-    legendPill2: '15,1 a 50 µg/m³: Moderada',
+    legendPill1: '0 a 25 µg/m³: Boa (CONAMA 506/2024)',
+    legendPill2: '25,1 a 50 µg/m³: Moderada',
     legendPill3: '50,1 a 75 µg/m³: Ruim (Atenção CONAMA 518)',
     legendPill4: '75,1 a 125 µg/m³: Muito Ruim (Alerta ≥105)',
     legendPill5: 'Acima de 125 µg/m³: Péssima (Emergência ≥150)',
@@ -2653,7 +2653,7 @@ const I18N = {
     guideTitle: '🛡️ Guia Prático para o Cidadão',
     guideSub: 'Como usar essas informações para proteger sua saúde e da sua família:',
     rec1Title: 'Exercícios ao ar livre',
-    rec1Body: 'Olhe o gráfico "Qual o melhor e o pior horário do dia" acima: dê preferência às horas com barras verdes (abaixo de 15 µg/m³) e evite o sol forte entre 13h e 16h.',
+    rec1Body: 'Olhe o gráfico "Qual o melhor e o pior horário do dia" acima: dê preferência às horas com barras verdes (até 25 µg/m³) e evite o sol forte entre 13h e 16h.',
     rec2Title: 'Ventilação da casa',
     rec2Body: 'Abra as janelas nas horas em que o nível de fumaça estiver baixo (geralmente à tarde) e feche-as se notar cheiro de fumaça ou picos noturnos.',
     rec3Title: 'Hidratação constante',
@@ -2737,7 +2737,7 @@ const I18N = {
     badgeVeryBad: '🔴 Very Poor',
     badgePessima: '🟣 Hazardous',
     kpiIqExplain: '<strong>In {0}:</strong> AQI ranged from <strong>{1} to {2}</strong> (CONAMA Res. 506/2024: 0-40 = Good; 41-80 = Moderate; 81-120 = Poor; 121-200 = Very Poor; > 200 = Hazardous).',
-    kpiMpExplain: '<strong>WHO / CONAMA Target (15 µg/m³):</strong> Of {0}h in {1}, <strong>{2}h ({3}%)</strong> exceeded 15 µg/m³ (Good upper bound).',
+    kpiMpExplain: '<strong>WHO Guideline (15 µg/m³):</strong> Of {0}h in {1}, <strong>{2}h ({3}%)</strong> exceeded 15 µg/m³ (WHO 24h guideline).',
     kpiPeakExplain: '<strong>When did it occur?</strong> On <strong>{0} at {1}</strong> in {2}.',
     kpiWeatherExplain: '<strong>Station extremes:</strong> Peak temperature on <strong>{0} at {1}</strong> and minimum humidity of <strong>{2}%</strong>.',
     comparisonTitle: '🌎 Comparison Across the 5 Amazonian Stations',
@@ -2755,7 +2755,7 @@ const I18N = {
     laymanTitle: '💡 How does the dashboard auto-update 24/7?',
     laymanBody: 'This application features a <strong>built-in autonomous watcher</strong>: every 3 minutes it queries the Ministry of Environment servers directly (<code>monitorar-backend.mma.gov.br</code>). As soon as the sensor in Santarém (Ufopa) or other capitals records a new hour, the dashboard detects it and updates charts in real time without reloading.',
     warnTitle: '🔬 What is the "PM<sub>2.5</sub>" measured by the stations?',
-    warnBody: 'Fine inhalable smoke and soot particles <strong>30 times thinner than a human hair</strong>. Under <strong>CONAMA Res. 506/2024</strong>: up to <strong>15 µg/m³</strong> = Good (WHO); 15–50 = Moderate; 50–75 = Poor; 75–125 = Very Poor; &gt;125 = Hazardous. Under new <strong>CONAMA Res. 518/2026</strong> (24h avg), critical episodes start at <strong>50 µg/m³ (Attention)</strong>, <strong>105 µg/m³ (Alert)</strong>, and <strong>150 µg/m³ (Emergency)</strong>.',
+    warnBody: 'Fine inhalable smoke and soot particles <strong>30 times thinner than a human hair</strong>. Under <strong>CONAMA Res. 506/2024</strong>: <strong>0–25 µg/m³</strong> = Good (WHO guideline: 15 µg/m³); >25–50 = Moderate; >50–75 = Poor; >75–125 = Very Poor; &gt;125 = Hazardous. Under new <strong>CONAMA Res. 518/2026</strong> (24h avg), critical episodes start at <strong>50 µg/m³ (Attention)</strong>, <strong>105 µg/m³ (Alert)</strong>, and <strong>150 µg/m³ (Emergency)</strong>.',
     diurnalTitle: '⏰ Best and Worst Times of the Day',
     diurnalSub: 'Hourly average smoke (PM<sub>2.5</sub>) throughout the day for the selected station:',
     diurnalTip: '👉 Green bars = typically cleaner air | Orange/Red bars = hours with highest smoke accumulation.',
@@ -2771,8 +2771,8 @@ const I18N = {
     hourlyLineOms: 'WHO Recommended Limit (15 µg/m³)',
     hourlyBarMp: 'Measured PM2.5 Smoke (µg/m³)',
     hourlyYAxis: 'PM2.5 Smoke Concentration (µg/m³)',
-    legendPill1: '0 to 15 µg/m³: Good (WHO / CONAMA 506)',
-    legendPill2: '15.1 to 50 µg/m³: Moderate',
+    legendPill1: '0 to 25 µg/m³: Good (CONAMA 506/2024)',
+    legendPill2: '25.1 to 50 µg/m³: Moderate',
     legendPill3: '50.1 to 75 µg/m³: Poor (CONAMA 518 Attention)',
     legendPill4: '75.1 to 125 µg/m³: Very Poor (Alert ≥105)',
     legendPill5: 'Above 125 µg/m³: Hazardous (Emergency ≥150)',
@@ -2788,7 +2788,7 @@ const I18N = {
     guideTitle: '🛡️ Practical Public Health Guide',
     guideSub: 'How to use this information to protect respiratory health:',
     rec1Title: 'Outdoor Exercise',
-    rec1Body: 'Check the "Best and Worst Times of the Day" chart above: prefer hours with green bars (below 15 µg/m³) and avoid direct sun exposure between 1:00 PM and 4:00 PM.',
+    rec1Body: 'Check the "Best and Worst Times of the Day" chart above: prefer hours with green bars (up to 25 µg/m³) and avoid direct sun exposure between 1:00 PM and 4:00 PM.',
     rec2Title: 'Home Ventilation',
     rec2Body: 'Open windows during hours when smoke levels are low (typically in the afternoon) and close them if you notice smoke odor or nighttime peaks.',
     rec3Title: 'Hydration',
@@ -3092,13 +3092,13 @@ function calcConama506Iqar(mp) {
   if (mp == null || isNaN(mp) || mp < 0) return 0;
   // Guia MMA 2026: arredondar concentração de MP2,5 para inteiro antes do cálculo do índice
   const c = roundMmaHalfToEven(mp);
-  // N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (Padrão Final OMS 2021)
-  if (c <= 15) {
-    return roundMmaHalfToEven((c / 15.0) * 40.0);
+  // N1 - Boa: 0 a 25 µg/m³ -> IQAr 0 a 40 (CONAMA nº 506/2024)
+  if (c <= 25) {
+    return roundMmaHalfToEven((c / 25.0) * 40.0);
   }
-  // N2 - Moderada: >15 a 50 µg/m³ (inteiro 16 a 50) -> IQAr 41 a 80
+  // N2 - Moderada: >25 a 50 µg/m³ (inteiro 26 a 50) -> IQAr 41 a 80
   if (c <= 50) {
-    return roundMmaHalfToEven(41.0 + ((c - 16.0) / 34.0) * 39.0);
+    return roundMmaHalfToEven(41.0 + ((c - 26.0) / 24.0) * 39.0);
   }
   // N3 - Ruim: >50 a 75 µg/m³ (inteiro 51 a 75) -> IQAr 81 a 120
   if (c <= 75) {
@@ -3306,8 +3306,8 @@ function getActivityRecommendations(iq, mp) {
   if (iq > 200 || mp >= 150) tier = 'N5';
   else if (iq > 120 || mp >= 105) tier = 'N4';
   else if (iq > 80 || mp >= 50) tier = 'N3';
-  else if (iq > 60 || mp > 32) tier = 'N2_HIGH';
-  else if (iq > 40 || mp > 15) tier = 'N2_LOW';
+  else if (iq > 60 || mp > 37) tier = 'N2_HIGH';
+  else if (iq > 40 || mp > 25) tier = 'N2_LOW';
 
   const matrix = {
     N1: [
@@ -3732,7 +3732,7 @@ function updateDashboardForCurrentStation() {
     const dTMax = Math.max(...rows.map(r => r.t));
     const dOver15 = rows.filter(r => r.mp > 15).length;
     const pct = Math.min(100, Math.round((dMpAvg / 30) * 100));
-    const barColor = dMpAvg > 125 ? '#6b21a8' : (dMpAvg > 75 ? '#b91c1c' : (dMpAvg > 50 ? '#c2410c' : (dMpAvg > 15 ? '#a86602' : '#0a6e3f')));
+    const barColor = dMpAvg > 125 ? '#6b21a8' : (dMpAvg > 75 ? '#b91c1c' : (dMpAvg > 50 ? '#c2410c' : (dMpAvg > 25 ? '#a86602' : '#0a6e3f')));
     const bStyle = getBadgeStyle(dIqDaily);
 
     const card = document.createElement('div');
@@ -3770,7 +3770,7 @@ function updateDashboardForCurrentStation() {
       datasets: [{
         label: (I18N[currentLang]||I18N.pt).diurnalSeries,
         data: diurnalAvg,
-        backgroundColor: diurnalAvg.map(v => v > 125 ? '#6b21a8' : (v > 75 ? '#b91c1c' : (v > 50 ? '#c2410c' : (v > 15 ? '#a86602' : '#0a6e3f')))),
+        backgroundColor: diurnalAvg.map(v => v > 125 ? '#6b21a8' : (v > 75 ? '#b91c1c' : (v > 50 ? '#c2410c' : (v > 25 ? '#a86602' : '#0a6e3f')))),
         borderRadius: 5
       }]
     },
@@ -3820,7 +3820,7 @@ function updateDashboardForCurrentStation() {
       if (val > 125) { bg = '#e9d5ff'; fg = '#581c87'; }
       else if (val > 75) { bg = '#fecaca'; fg = '#7f1d1d'; }
       else if (val > 50) { bg = '#fed7aa'; fg = '#7c2d12'; }
-      else if (val > 15) { bg = '#fde68a'; fg = '#78350f'; }
+      else if (val > 25) { bg = '#fde68a'; fg = '#78350f'; }
       const cellClass = getConama506Class(rec.iq);
       thead += `<td style="background:${bg};color:${fg}" title="${st.city} - ${d} às ${h}: ${val} µg/m³ | IQAr: ${rec.iq} (${cellClass.name}) | Temp: ${rec.t}°C">${Math.round(val)}</td>`;
     });
@@ -3875,7 +3875,7 @@ function renderHourlyChart(dayFilter) {
   const labels = filtered.map(r => isAll ? `${r.d} ${r.h.slice(0,2)}h` : r.h);
   const values = filtered.map(r => r.mp);
   const omsLine = filtered.map(() => 15);
-  const colors = values.map(v => v > 125 ? '#6b21a8' : (v > 75 ? '#b91c1c' : (v > 50 ? '#c2410c' : (v > 15 ? '#a86602' : '#0a6e3f'))));
+  const colors = values.map(v => v > 125 ? '#6b21a8' : (v > 75 ? '#b91c1c' : (v > 50 ? '#c2410c' : (v > 25 ? '#a86602' : '#0a6e3f'))));
   const t = I18N[currentLang] || I18N.pt;
 
   if (hourlyChartInstance) hourlyChartInstance.destroy();
@@ -4186,6 +4186,9 @@ function filterEmbeddedByDateRange(dtIni, dtFim) {
       const dParts = r.d.split('/');
       const isoGuess = `${new Date().getFullYear()}-${dParts[1]}-${dParts[0]}`;
       return isoGuess >= dtIni && isoGuess <= dtFim;
+    }).map(r => {
+      if (r.mp != null && !isNaN(Number(r.mp))) r.iq = calcConama506Iqar(r.mp);
+      return r;
     });
   });
   return out;
@@ -4844,10 +4847,10 @@ function formatPtBrLongDate(iso) {
   return `${parseInt(d, 10)} de ${months[parseInt(m, 10) - 1] || m} de ${y}`;
 }
 
-// Faixas e cores oficiais — Guia Técnico MMA 2026 (Quadro 17, p. 61) / CONAMA nº 506/2024
+// Faixas e cores oficiais do Boletim Story — CONAMA nº 506/2024 (N1 Boa: 0–25 µg/m³)
 function getConamaBandFromMp(mp) {
   const c = roundMmaHalfToEven(mp);
-  if (c <= 15)  return { idx: 0, level: 'N1', name: 'BOA',        short: 'Boa',        color: '#4ea62c', textColor: '#ffffff' };
+  if (c <= 25)  return { idx: 0, level: 'N1', name: 'BOA',        short: 'Boa',        color: '#4ea62c', textColor: '#ffffff' };
   if (c <= 50)  return { idx: 1, level: 'N2', name: 'MODERADA',   short: 'Moderada',   color: '#f7d300', textColor: '#1e293b' };
   if (c <= 75)  return { idx: 2, level: 'N3', name: 'RUIM',       short: 'Ruim',       color: '#ec8824', textColor: '#ffffff' };
   if (c <= 125) return { idx: 3, level: 'N4', name: 'MUITO RUIM', short: 'Muito Ruim', color: '#ca0812', textColor: '#ffffff' };
@@ -5355,14 +5358,14 @@ function drawBroadcastStory(bgImg) {
 
   let yMax = 125;
   let yTicks = [0, 15, 25, 50, 75, 100, 125];
-  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 15, 50, 75, 125, 200, yMax]; }
-  else if (peakMp > 125) { yMax = 200; yTicks = [0, 15, 50, 75, 125, 150, 200]; }
+  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 25, 50, 75, 125, 200, yMax]; }
+  else if (peakMp > 125) { yMax = 200; yTicks = [0, 25, 50, 75, 125, 150, 200]; }
   const valToY = v => cBottom - (Math.min(v, yMax) / yMax) * cHeight;
 
-  // Faixas horizontais de limites oficiais no fundo do gráfico (CONAMA 506/2024 · Quadro 17 MMA 2026)
+  // Faixas horizontais de limites oficiais no fundo do gráfico (CONAMA 506/2024 · N1 Boa: 0–25 µg/m³)
   const limitZones = [
-    { min: 0,   max: 15,   fill: 'rgba(78, 166, 44, 0.11)',  edge: '#4ea62c', code: 'N1', codeColor: '#ffffff' },
-    { min: 15,  max: 50,   fill: 'rgba(247, 211, 0, 0.13)',  edge: '#f7d300', code: 'N2', codeColor: '#1e293b' },
+    { min: 0,   max: 25,   fill: 'rgba(78, 166, 44, 0.11)',  edge: '#4ea62c', code: 'N1', codeColor: '#ffffff' },
+    { min: 25,  max: 50,   fill: 'rgba(247, 211, 0, 0.13)',  edge: '#f7d300', code: 'N2', codeColor: '#1e293b' },
     { min: 50,  max: 75,   fill: 'rgba(236, 136, 36, 0.12)', edge: '#ec8824', code: 'N3', codeColor: '#ffffff' },
     { min: 75,  max: 125,  fill: 'rgba(202, 8, 18, 0.09)',   edge: '#ca0812', code: 'N4', codeColor: '#ffffff' },
     { min: 125, max: yMax, fill: 'rgba(148, 0, 95, 0.10)',   edge: '#94005f', code: 'N5', codeColor: '#ffffff' }
@@ -5395,9 +5398,9 @@ function drawBroadcastStory(bgImg) {
     }
   });
 
-  // Grade horizontal e linhas tracejadas nos limites CONAMA (50, 75, 125; 15 desenhada sobre as barras)
-  const conamaLimitTicks = new Set([15, 50, 75, 125]);
-  const limitLineColors = { 50: '#d97706', 75: '#ea580c', 125: '#94005f' };
+  // Grade horizontal e linhas tracejadas nos limites CONAMA (25, 50, 75, 125; OMS 15 desenhada sobre as barras)
+  const conamaLimitTicks = new Set([25, 50, 75, 125]);
+  const limitLineColors = { 25: '#4ea62c', 50: '#d97706', 75: '#ea580c', 125: '#94005f' };
   yTicks.forEach(tick => {
     const ty = valToY(tick);
     if (limitLineColors[tick] && tick < yMax) {
@@ -5419,8 +5422,8 @@ function drawBroadcastStory(bgImg) {
       ctx.stroke();
     }
 
-    ctx.fillStyle = conamaLimitTicks.has(tick) ? '#0f172a' : '#475569';
-    ctx.font = conamaLimitTicks.has(tick) ? '800 18px "Plus Jakarta Sans", system-ui, sans-serif' : '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillStyle = tick === 15 ? '#b91c1c' : (conamaLimitTicks.has(tick) ? '#0f172a' : '#475569');
+    ctx.font = (tick === 15 || conamaLimitTicks.has(tick)) ? '800 18px "Plus Jakarta Sans", system-ui, sans-serif' : '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(String(tick), cLeft - 10, ty + 6);
   });
@@ -5519,10 +5522,10 @@ function drawBroadcastStory(bgImg) {
   ctx.fillText('15 µg/m³', omsX + omsBoxW / 2, omsY + 46);
   ctx.textAlign = 'left';
 
-  // Legenda completa das 5 faixas oficiais — Quadro 17 do Guia Técnico MMA 2026 (CONAMA nº 506/2024)
+  // Legenda completa das 5 faixas oficiais — CONAMA nº 506/2024 (N1 Boa: 0–25 µg/m³)
   const legendItems = [
-    { label: 'N1 · Boa',        range: '0 – 15 µg/m³',     color: '#4ea62c', x: rx + 22,  y: ry + 598 },
-    { label: 'N2 · Moderada',   range: '>15 – 50 µg/m³',   color: '#f7d300', x: rx + 212, y: ry + 598 },
+    { label: 'N1 · Boa',        range: '0 – 25 µg/m³',     color: '#4ea62c', x: rx + 22,  y: ry + 598 },
+    { label: 'N2 · Moderada',   range: '>25 – 50 µg/m³',   color: '#f7d300', x: rx + 212, y: ry + 598 },
     { label: 'N3 · Ruim',       range: '>50 – 75 µg/m³',   color: '#ec8824', x: rx + 422, y: ry + 598 },
     { label: 'N4 · Muito Ruim', range: '>75 – 125 µg/m³',  color: '#ca0812', x: rx + 22,  y: ry + 654 },
     { label: 'N5 · Péssima',    range: '>125 – 300 µg/m³', color: '#94005f', x: rx + 244, y: ry + 654 }

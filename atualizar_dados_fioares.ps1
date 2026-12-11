@@ -39,10 +39,10 @@ function Get-ConamaIqar([double]$mp) {
     # Resolução CONAMA nº 506/2024 & Guia Técnico MMA 2026 (Seção 7.3.1, Equação 3, Quadro 17)
     # Pré-arredondamento da concentração para inteiro mais próximo (par mais próximo em X,500)
     $c = [Math]::Round($mp, [MidpointRounding]::ToEven)
-    # N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (Padrão Final OMS 2021)
-    if ($c -le 15.0) { return [int][Math]::Round(($c / 15.0) * 40.0, [MidpointRounding]::ToEven) }
-    # N2 - Moderada: >15 a 50 µg/m³ (16 a 50) -> IQAr 41 a 80
-    if ($c -le 50.0) { return [int][Math]::Round(41.0 + (($c - 16.0) / 34.0) * 39.0, [MidpointRounding]::ToEven) }
+    # N1 - Boa: 0 a 25 µg/m³ -> IQAr 0 a 40 (CONAMA nº 506/2024)
+    if ($c -le 25.0) { return [int][Math]::Round(($c / 25.0) * 40.0, [MidpointRounding]::ToEven) }
+    # N2 - Moderada: >25 a 50 µg/m³ (26 a 50) -> IQAr 41 a 80
+    if ($c -le 50.0) { return [int][Math]::Round(41.0 + (($c - 26.0) / 24.0) * 39.0, [MidpointRounding]::ToEven) }
     # N3 - Ruim: >50 a 75 µg/m³ (51 a 75) -> IQAr 81 a 120
     if ($c -le 75.0) { return [int][Math]::Round(81.0 + (($c - 51.0) / 24.0) * 39.0, [MidpointRounding]::ToEven) }
     # N4 - Muito Ruim: >75 a 125 µg/m³ (76 a 125) -> IQAr 121 a 200
