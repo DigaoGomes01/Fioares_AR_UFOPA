@@ -36,18 +36,20 @@ $mapping = @{
 
 function Get-ConamaIqar([double]$mp) {
     if ($mp -lt 0) { return 0 }
-    # Resolução CONAMA nº 506/2024 - Anexo II (Equação 1 - Interpolação Linear)
-    # N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (Padrão Final OMS)
-    if ($mp -le 15.0) { return [Math]::Round(($mp / 15.0) * 40.0) }
-    # N2 - Moderada: > 15 a 50 µg/m³ -> IQAr 41 a 80
-    if ($mp -le 50.0) { return [Math]::Round(41.0 + (($mp - 15.0) / 35.0) * 39.0) }
-    # N3 - Ruim: > 50 a 75 µg/m³ -> IQAr 81 a 120
-    if ($mp -le 75.0) { return [Math]::Round(81.0 + (($mp - 50.0) / 25.0) * 39.0) }
-    # N4 - Muito Ruim: > 75 a 125 µg/m³ -> IQAr 121 a 200
-    if ($mp -le 125.0) { return [Math]::Round(121.0 + (($mp - 75.0) / 50.0) * 79.0) }
-    # N5 - Péssima: > 125 a 300 µg/m³ -> IQAr 201 a 400
-    if ($mp -le 300.0) { return [Math]::Round(201.0 + (($mp - 125.0) / 175.0) * 199.0) }
-    return [Math]::Min(500, [Math]::Round(400.0 + ($mp - 300.0)))
+    # Resolução CONAMA nº 506/2024 & Guia Técnico MMA 2026 (Seção 7.3.1, Equação 3, Quadro 17)
+    # Pré-arredondamento da concentração para inteiro mais próximo (par mais próximo em X,500)
+    $c = [Math]::Round($mp, [MidpointRounding]::ToEven)
+    # N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (Padrão Final OMS 2021)
+    if ($c -le 15.0) { return [int][Math]::Round(($c / 15.0) * 40.0, [MidpointRounding]::ToEven) }
+    # N2 - Moderada: >15 a 50 µg/m³ (16 a 50) -> IQAr 41 a 80
+    if ($c -le 50.0) { return [int][Math]::Round(41.0 + (($c - 16.0) / 34.0) * 39.0, [MidpointRounding]::ToEven) }
+    # N3 - Ruim: >50 a 75 µg/m³ (51 a 75) -> IQAr 81 a 120
+    if ($c -le 75.0) { return [int][Math]::Round(81.0 + (($c - 51.0) / 24.0) * 39.0, [MidpointRounding]::ToEven) }
+    # N4 - Muito Ruim: >75 a 125 µg/m³ (76 a 125) -> IQAr 121 a 200
+    if ($c -le 125.0) { return [int][Math]::Round(121.0 + (($c - 76.0) / 49.0) * 79.0, [MidpointRounding]::ToEven) }
+    # N5 - Péssima: >125 a 300 µg/m³ (126 a 300) -> IQAr 201 a 400
+    if ($c -le 300.0) { return [int][Math]::Round(201.0 + (($c - 126.0) / 174.0) * 199.0, [MidpointRounding]::ToEven) }
+    return [int][Math]::Min(500, [Math]::Round(400.0 + ($c - 300.0), [MidpointRounding]::ToEven))
 }
 
 # 2. Carrega cache de cache_dados.js (v3.0+) ou fallback de EMBEDDED_CACHE em index.html

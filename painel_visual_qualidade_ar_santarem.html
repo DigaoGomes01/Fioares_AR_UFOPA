@@ -3075,31 +3075,45 @@ function parseNum(val) {
   return parseFloat(s) || 0;
 }
 
-// Cálculo Matemático Oficial do IQAr segundo a Resolução CONAMA nº 506/2024 (Anexo II - Equação 1)
+// Arredondamento oficial MMA 2026 (Seção 7.3.1, p. 62): inteiro mais próximo; em X,500 arredonda para o par mais próximo
+function roundMmaHalfToEven(val) {
+  if (val == null || isNaN(val)) return 0;
+  const n = Number(val);
+  const fl = Math.floor(n);
+  const diff = n - fl;
+  if (Math.abs(diff - 0.5) < 1e-9) {
+    return (fl % 2 === 0) ? fl : fl + 1;
+  }
+  return Math.round(n);
+}
+
+// Cálculo Matemático Oficial do IQAr — CONAMA nº 506/2024 & Guia Técnico MMA 2026 (Seção 7.3.1, Equação 3, Quadro 17)
 function calcConama506Iqar(mp) {
   if (mp == null || isNaN(mp) || mp < 0) return 0;
-  // N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (Padrão Final da OMS 2021)
-  if (mp <= 15) {
-    return Math.round((mp / 15.0) * 40.0);
+  // Guia MMA 2026: arredondar concentração de MP2,5 para inteiro antes do cálculo do índice
+  const c = roundMmaHalfToEven(mp);
+  // N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (Padrão Final OMS 2021)
+  if (c <= 15) {
+    return roundMmaHalfToEven((c / 15.0) * 40.0);
   }
-  // N2 - Moderada: > 15 a 50 µg/m³ -> IQAr 41 a 80
-  if (mp <= 50) {
-    return Math.round(41.0 + ((mp - 15.0) / 35.0) * 39.0);
+  // N2 - Moderada: >15 a 50 µg/m³ (inteiro 16 a 50) -> IQAr 41 a 80
+  if (c <= 50) {
+    return roundMmaHalfToEven(41.0 + ((c - 16.0) / 34.0) * 39.0);
   }
-  // N3 - Ruim: > 50 a 75 µg/m³ -> IQAr 81 a 120
-  if (mp <= 75) {
-    return Math.round(81.0 + ((mp - 50.0) / 25.0) * 39.0);
+  // N3 - Ruim: >50 a 75 µg/m³ (inteiro 51 a 75) -> IQAr 81 a 120
+  if (c <= 75) {
+    return roundMmaHalfToEven(81.0 + ((c - 51.0) / 24.0) * 39.0);
   }
-  // N4 - Muito Ruim: > 75 a 125 µg/m³ -> IQAr 121 a 200
-  if (mp <= 125) {
-    return Math.round(121.0 + ((mp - 75.0) / 50.0) * 79.0);
+  // N4 - Muito Ruim: >75 a 125 µg/m³ (inteiro 76 a 125) -> IQAr 121 a 200
+  if (c <= 125) {
+    return roundMmaHalfToEven(121.0 + ((c - 76.0) / 49.0) * 79.0);
   }
-  // N5 - Péssima: > 125 a 300 µg/m³ -> IQAr 201 a 400
-  if (mp <= 300) {
-    return Math.round(201.0 + ((mp - 125.0) / 175.0) * 199.0);
+  // N5 - Péssima: >125 a 300 µg/m³ (inteiro 126 a 300) -> IQAr 201 a 400
+  if (c <= 300) {
+    return roundMmaHalfToEven(201.0 + ((c - 126.0) / 174.0) * 199.0);
   }
   // Acima de 300 µg/m³
-  return Math.min(500, Math.round(400.0 + (mp - 300.0)));
+  return Math.min(500, roundMmaHalfToEven(400.0 + (c - 300.0)));
 }
 
 // Metadados Oficiais de Risco Sanitário e Recomendações (CONAMA 506/2024 / Guia Técnico MMA)
@@ -4830,20 +4844,22 @@ function formatPtBrLongDate(iso) {
   return `${parseInt(d, 10)} de ${months[parseInt(m, 10) - 1] || m} de ${y}`;
 }
 
+// Faixas e cores oficiais — Guia Técnico MMA 2026 (Quadro 17, p. 61) / CONAMA nº 506/2024
 function getConamaBandFromMp(mp) {
-  if (mp <= 15)  return { idx: 0, name: 'BOA',        short: 'Boa',        color: '#34b249', textColor: '#ffffff' };
-  if (mp <= 50)  return { idx: 1, name: 'MODERADA',   short: 'Moderada',   color: '#f5b82e', textColor: '#1f2937' };
-  if (mp <= 75)  return { idx: 2, name: 'RUIM',       short: 'Ruim',       color: '#f97316', textColor: '#ffffff' };
-  if (mp <= 125) return { idx: 3, name: 'MUITO RUIM', short: 'Muito Ruim', color: '#dc2626', textColor: '#ffffff' };
-  return           { idx: 4, name: 'PÉSSIMA',    short: 'Péssima',    color: '#7e1d4e', textColor: '#ffffff' };
+  const c = roundMmaHalfToEven(mp);
+  if (c <= 15)  return { idx: 0, level: 'N1', name: 'BOA',        short: 'Boa',        color: '#4ea62c', textColor: '#ffffff' };
+  if (c <= 50)  return { idx: 1, level: 'N2', name: 'MODERADA',   short: 'Moderada',   color: '#f7d300', textColor: '#1e293b' };
+  if (c <= 75)  return { idx: 2, level: 'N3', name: 'RUIM',       short: 'Ruim',       color: '#ec8824', textColor: '#ffffff' };
+  if (c <= 125) return { idx: 3, level: 'N4', name: 'MUITO RUIM', short: 'Muito Ruim', color: '#ca0812', textColor: '#ffffff' };
+  return         { idx: 4, level: 'N5', name: 'PÉSSIMA',    short: 'Péssima',    color: '#94005f', textColor: '#ffffff' };
 }
 
 function getConamaBandFromIqar(iq) {
-  if (iq <= 40)  return { idx: 0, name: 'BOA',        color: '#34b249', textColor: '#ffffff' };
-  if (iq <= 80)  return { idx: 1, name: 'MODERADA',   color: '#f5b82e', textColor: '#1f2937' };
-  if (iq <= 120) return { idx: 2, name: 'RUIM',       color: '#f97316', textColor: '#ffffff' };
-  if (iq <= 200) return { idx: 3, name: 'MUITO RUIM', color: '#dc2626', textColor: '#ffffff' };
-  return           { idx: 4, name: 'PÉSSIMA',    color: '#7e1d4e', textColor: '#ffffff' };
+  if (iq <= 40)  return { idx: 0, level: 'N1', name: 'BOA',        color: '#4ea62c', textColor: '#ffffff' };
+  if (iq <= 80)  return { idx: 1, level: 'N2', name: 'MODERADA',   color: '#f7d300', textColor: '#1e293b' };
+  if (iq <= 120) return { idx: 2, level: 'N3', name: 'RUIM',       color: '#ec8824', textColor: '#ffffff' };
+  if (iq <= 200) return { idx: 3, level: 'N4', name: 'MUITO RUIM', color: '#ca0812', textColor: '#ffffff' };
+  return          { idx: 4, level: 'N5', name: 'PÉSSIMA',    color: '#94005f', textColor: '#ffffff' };
 }
 
 function drawIconBars(ctx, x, y, size, color) {
@@ -5065,7 +5081,7 @@ function drawBroadcastStory(bgImg) {
   dayRows.forEach(r => {
     const mp = Number(r.mp);
     if (mp >= peakMp) { peakMp = mp; peakHour = r.h.slice(0, 2) + 'h'; }
-    if (mp > 15) over15Count++;
+    if (roundMmaHalfToEven(mp) > 15) over15Count++;
     const b = getConamaBandFromMp(mp);
     bandCounts[b.idx]++;
     if (r.t != null && Number(r.t) > 0 && (maxTemp === null || Number(r.t) > maxTemp)) maxTemp = Number(r.t);
@@ -5115,8 +5131,8 @@ function drawBroadcastStory(bgImg) {
   ctx.font = '800 37px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(`MONITORAMENTO DA QUALIDADE DO AR • ${cityClean.toUpperCase()}`, W / 2, 64, W - 64);
   ctx.fillStyle = '#bbf7d0';
-  ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('CONAMA 506/2024 & 518/2026', W / 2, 108);
+  ctx.font = '600 26px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('CONAMA 506/2024 & 518/2026 · Guia Técnico MMA 2026', W / 2, 108, W - 64);
   ctx.textAlign = 'left';
 
   // 3. AERIAL PHOTO BANNER OF SANTARÉM (y: 136..785)
@@ -5218,20 +5234,21 @@ function drawBroadcastStory(bgImg) {
 
   drawIconClock(ctx, lx + 24, ly + 138, 32, '#1e293b');
   ctx.fillStyle = '#0f172a';
-  ctx.font = '800 20px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`Total de dados: ${totalH} horas`, lx + 72, ly + 161);
+  ctx.font = '800 19px "Plus Jakarta Sans", system-ui, sans-serif';
+  const repTag = totalH < 16 ? ` (${totalH}h · parcial <16h)` : `: ${totalH} horas`;
+  ctx.fillText(totalH < 16 ? `Dados${repTag}` : `Total de dados${repTag}`, lx + 72, ly + 161, lw - 86);
 
   drawRoundedRect(ctx, lx + 14, ly + 186, lw - 28, 124, 16);
   ctx.fillStyle = mainBand.color;
   ctx.fill();
   drawIconWind(ctx, lx + 28, ly + 220, 56, mainBand.textColor);
   ctx.fillStyle = mainBand.textColor;
-  ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('QUALIDADE DO AR (IQAr)', lx + 102, ly + 216);
+  ctx.font = '700 17px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(`QUALIDADE DO AR (${mainBand.level} · IQAr)`, lx + 102, ly + 216, lw - 122);
   ctx.font = mainBand.name.length > 8 ? '900 34px "Plus Jakarta Sans", system-ui, sans-serif' : '900 44px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(mainBand.name, lx + 102, ly + 264);
+  ctx.fillText(mainBand.name, lx + 102, ly + 264, lw - 122);
   ctx.font = '700 19px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`Média do dia: ${avgIq} pontos`, lx + 102, ly + 295);
+  ctx.fillText(`Média do dia: ${avgIq} pontos`, lx + 102, ly + 295, lw - 122);
 
   function drawPanoramaDivider(yPos) {
     ctx.strokeStyle = '#e2e8f0';
@@ -5332,27 +5349,78 @@ function drawBroadcastStory(bgImg) {
 
   const cLeft = rx + 84;
   const cTop = ry + 126;
-  const cWidth = rw - 108;
+  const cWidth = rw - 126;
   const cHeight = 434;
   const cBottom = cTop + cHeight;
 
   let yMax = 125;
   let yTicks = [0, 15, 25, 50, 75, 100, 125];
-  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 15, 50, 100, 150, 200, yMax]; }
+  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 15, 50, 75, 125, 200, yMax]; }
   else if (peakMp > 125) { yMax = 200; yTicks = [0, 15, 50, 75, 125, 150, 200]; }
   const valToY = v => cBottom - (Math.min(v, yMax) / yMax) * cHeight;
 
-  ctx.font = '600 18px "Plus Jakarta Sans", system-ui, sans-serif';
+  // Faixas horizontais de limites oficiais no fundo do gráfico (CONAMA 506/2024 · Quadro 17 MMA 2026)
+  const limitZones = [
+    { min: 0,   max: 15,   fill: 'rgba(78, 166, 44, 0.11)',  edge: '#4ea62c', code: 'N1', codeColor: '#ffffff' },
+    { min: 15,  max: 50,   fill: 'rgba(247, 211, 0, 0.13)',  edge: '#f7d300', code: 'N2', codeColor: '#1e293b' },
+    { min: 50,  max: 75,   fill: 'rgba(236, 136, 36, 0.12)', edge: '#ec8824', code: 'N3', codeColor: '#ffffff' },
+    { min: 75,  max: 125,  fill: 'rgba(202, 8, 18, 0.09)',   edge: '#ca0812', code: 'N4', codeColor: '#ffffff' },
+    { min: 125, max: yMax, fill: 'rgba(148, 0, 95, 0.10)',   edge: '#94005f', code: 'N5', codeColor: '#ffffff' }
+  ];
+
+  const railX = cLeft + cWidth + 4;
+  const railW = 24;
+  limitZones.forEach(z => {
+    if (z.min >= yMax) return;
+    const zTop = valToY(Math.min(z.max, yMax));
+    const zBot = valToY(z.min);
+    const zH = zBot - zTop;
+    if (zH <= 1) return;
+
+    // Preenchimento pastel da faixa de limite no fundo do gráfico
+    ctx.fillStyle = z.fill;
+    ctx.fillRect(cLeft, zTop, cWidth, zH);
+
+    // Barra vertical lateral direita com código oficial N1..N5 (fora da área das barras — zero sobreposição)
+    ctx.fillStyle = z.edge;
+    ctx.fillRect(railX, zTop, railW, zH);
+    if (zH >= 18) {
+      ctx.fillStyle = z.codeColor;
+      ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(z.code, railX + railW / 2, zTop + zH / 2 + 0.5);
+      ctx.textBaseline = 'alphabetic';
+      ctx.textAlign = 'left';
+    }
+  });
+
+  // Grade horizontal e linhas tracejadas nos limites CONAMA (50, 75, 125; 15 desenhada sobre as barras)
+  const conamaLimitTicks = new Set([15, 50, 75, 125]);
+  const limitLineColors = { 50: '#d97706', 75: '#ea580c', 125: '#94005f' };
   yTicks.forEach(tick => {
     const ty = valToY(tick);
-    ctx.strokeStyle = tick === 0 ? '#64748b' : '#e2e8f0';
-    ctx.lineWidth = tick === 0 ? 2 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(cLeft, ty);
-    ctx.lineTo(cLeft + cWidth, ty);
-    ctx.stroke();
+    if (limitLineColors[tick] && tick < yMax) {
+      ctx.save();
+      ctx.strokeStyle = limitLineColors[tick];
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cLeft, ty);
+      ctx.lineTo(cLeft + cWidth, ty);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = tick === 0 ? '#64748b' : 'rgba(100, 116, 139, 0.28)';
+      ctx.lineWidth = tick === 0 ? 2 : 1.2;
+      ctx.beginPath();
+      ctx.moveTo(cLeft, ty);
+      ctx.lineTo(cLeft + cWidth, ty);
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = conamaLimitTicks.has(tick) ? '#0f172a' : '#475569';
+    ctx.font = conamaLimitTicks.has(tick) ? '800 18px "Plus Jakarta Sans", system-ui, sans-serif' : '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(String(tick), cLeft - 10, ty + 6);
   });
@@ -5388,11 +5456,16 @@ function drawBroadcastStory(bgImg) {
     ctx.fillStyle = band.color;
     drawRoundedRect(ctx, bx, by, barW, bh, { tl: 4, tr: 4, br: 0, bl: 0 });
     ctx.fill();
+    if (band.color === '#f7d300') {
+      ctx.strokeStyle = 'rgba(133, 77, 14, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
 
     ctx.fillStyle = '#0f172a';
     ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(String(Math.round(mp)), bx + barW / 2, Math.max(cTop + 14, by - 6));
+    ctx.fillText(String(roundMmaHalfToEven(mp)), bx + barW / 2, Math.max(cTop + 14, by - 6));
 
     ctx.fillStyle = '#334155';
     ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -5446,26 +5519,42 @@ function drawBroadcastStory(bgImg) {
   ctx.fillText('15 µg/m³', omsX + omsBoxW / 2, omsY + 46);
   ctx.textAlign = 'left';
 
+  // Legenda completa das 5 faixas oficiais — Quadro 17 do Guia Técnico MMA 2026 (CONAMA nº 506/2024)
   const legendItems = [
-    { label: 'Boa',        range: '(0 - 15)',     color: '#34b249' },
-    { label: 'Moderada',   range: '(15,1 - 50)',  color: '#f5b82e' },
-    { label: 'Ruim',       range: '(50,1 - 75)',  color: '#f97316' },
-    { label: 'Muito Ruim', range: '(75,1 - 125)', color: '#dc2626' }
+    { label: 'N1 · Boa',        range: '0 – 15 µg/m³',     color: '#4ea62c', x: rx + 22,  y: ry + 598 },
+    { label: 'N2 · Moderada',   range: '>15 – 50 µg/m³',   color: '#f7d300', x: rx + 212, y: ry + 598 },
+    { label: 'N3 · Ruim',       range: '>50 – 75 µg/m³',   color: '#ec8824', x: rx + 422, y: ry + 598 },
+    { label: 'N4 · Muito Ruim', range: '>75 – 125 µg/m³',  color: '#ca0812', x: rx + 22,  y: ry + 654 },
+    { label: 'N5 · Péssima',    range: '>125 – 300 µg/m³', color: '#94005f', x: rx + 244, y: ry + 654 }
   ];
-  const legY = ry + 634;
-  const legPositions = [rx + 28, rx + 150, rx + 312, rx + 452];
-  legendItems.forEach((it, i) => {
-    const px = legPositions[i];
-    drawRoundedRect(ctx, px, legY, 32, 32, 8);
+  legendItems.forEach(it => {
+    drawRoundedRect(ctx, it.x, it.y + 2, 26, 26, 7);
     ctx.fillStyle = it.color;
     ctx.fill();
+    if (it.color === '#f7d300') {
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#0f172a';
-    ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(it.label, px + 40, legY + 14);
-    ctx.fillStyle = '#334155';
-    ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(it.range, px + 40, legY + 34);
+    ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(it.label, it.x + 34, it.y + 13);
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(it.range, it.x + 34, it.y + 31);
   });
+  // Selo discreto de referência normativa no canto inferior direito da legenda
+  drawRoundedRect(ctx, rx + 458, ry + 656, 152, 34, 8);
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 12.5px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Quadro 17 · MMA 2026', rx + 458 + 76, ry + 678, 144);
+  ctx.textAlign = 'left';
 
   // 6. BOTTOM LEFT CARD — DISTRIBUIÇÃO HORÁRIA (DONUT)
   const blx = 28, bly = 1486, blw = 500, blh = 318;
@@ -5478,9 +5567,9 @@ function drawBroadcastStory(bgImg) {
   ctx.font = '600 18px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(`(${totalH} horas)`, blx + 66, bly + 60);
 
-  const dCx = blx + 124, dCy = bly + 196, dR = 76;
-  const bandColors = ['#34b249', '#f5b82e', '#f97316', '#dc2626', '#7e1d4e'];
-  const bandNames  = ['Boa', 'Moderada', 'Ruim', 'Muito Ruim', 'Péssima'];
+  const dCx = blx + 118, dCy = bly + 196, dR = 74;
+  const bandColors = ['#4ea62c', '#f7d300', '#ec8824', '#ca0812', '#94005f'];
+  const bandNames  = ['N1 Boa', 'N2 Moderada', 'N3 Ruim', 'N4 Muito Ruim', 'N5 Péssima'];
 
   if (totalH > 0) {
     let startAngle = -Math.PI / 2;
@@ -5514,12 +5603,17 @@ function drawBroadcastStory(bgImg) {
     const ryItem = bly + 106 + idx * 40;
     const cnt = bandCounts[idx];
     const pct = totalH ? Math.round((cnt / totalH) * 100) : 0;
-    drawRoundedRect(ctx, blx + 240, ryItem - 18, 24, 24, 6);
+    drawRoundedRect(ctx, blx + 224, ryItem - 18, 24, 24, 6);
     ctx.fillStyle = bandColors[idx];
     ctx.fill();
+    if (bandColors[idx] === '#f7d300') {
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#0f172a';
-    ctx.font = '700 19px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(`${name}: ${pct}% (${cnt}h)`, blx + 274, ryItem + 1);
+    ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(`${name}: ${pct}% (${cnt}h)`, blx + 256, ryItem + 1, blw - 270);
   });
 
   // 7. BOTTOM RIGHT CARD — EPISÓDIOS CRÍTICOS CONAMA 518/2026
