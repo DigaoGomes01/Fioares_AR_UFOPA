@@ -11,13 +11,37 @@ $sitePubDir = Join-Path $ScriptDir "site_publicado"
 $indexPath = Join-Path $ScriptDir "index.html"
 $painelPath = Join-Path $ScriptDir "painel_visual_qualidade_ar_santarem.html"
 
+# Carrega chave Bearer da API ICICT/FioAres (variável de ambiente ou .env local)
+$fioApiKey = $env:FIOARES_API_KEY
+if (-not $fioApiKey) { $fioApiKey = $env:API_TOKEN }
+if (-not $fioApiKey) {
+    $envPath = Join-Path $ScriptDir ".env"
+    if (Test-Path $envPath) {
+        foreach ($line in (Get-Content -Path $envPath -Encoding UTF8)) {
+            $trim = $line.Trim()
+            if (-not $trim -or $trim.StartsWith("#")) { continue }
+            if ($trim -match '^(?:FIOARES_API_KEY|API_TOKEN)\s*=\s*(.+)$') {
+                $candidate = $Matches[1].Trim().Trim('"').Trim("'")
+                if ($candidate) {
+                    $fioApiKey = $candidate
+                    if ($trim.StartsWith("FIOARES_API_KEY")) { break }
+                }
+            }
+        }
+    }
+}
+$fioHeaders = @{ 'Accept' = 'application/json' }
+if ($fioApiKey) {
+    $fioHeaders['Authorization'] = "Bearer $fioApiKey"
+}
+
 # Janela móvel de consulta (últimos 15 dias até hoje) para nunca estourar o limite de 30 dias da API
 $today = (Get-Date).ToString('yyyy-MM-dd')
 $dtInicio = (Get-Date).AddDays(-15).ToString('yyyy-MM-dd')
 
 Write-Host "1. Baixando dados de $dtInicio ate $today da API Oficial FioAres..." -ForegroundColor Cyan
 $fioUrl = "https://api-fioares.icict.fiocruz.br/estacoes?dtInicio=$dtInicio&dtFim=$today"
-$resp = Invoke-RestMethod -Uri $fioUrl -TimeoutSec 35
+$resp = Invoke-RestMethod -Uri $fioUrl -Headers $fioHeaders -TimeoutSec 35
 Write-Host "   -> $($resp.Count) estacoes obtidas com sucesso." -ForegroundColor Green
 
 # Salva banco JSON bruto dos últimos dias
@@ -217,6 +241,10 @@ $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 # 6. Atualiza site_publicado e gera ZIP
 Write-Host "6. Atualizando site_publicado e zip para deploy..." -ForegroundColor Cyan
 Copy-Item $indexPath -Destination (Join-Path $sitePubDir "index.html") -Force
+$workerPath = Join-Path $ScriptDir "_worker.js"
+if (Test-Path $workerPath) {
+    Copy-Item $workerPath -Destination (Join-Path $sitePubDir "_worker.js") -Force
+}
 $zipPath = Join-Path $ScriptDir "site_fioares.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path "$sitePubDir\*" -DestinationPath $zipPath -Force

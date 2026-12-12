@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 # AGENTE COLETOR 24H — REDE FIOARES BRASIL (Santarém, Belém, Manaus, Porto Velho, Rio Branco)
 # Consome diretamente a API Oficial da Fiocruz (https://api-fioares.icict.fiocruz.br)
 # e a API MonitorAr/MMA, atualizando o banco de dados local automaticamente!
@@ -11,10 +11,35 @@ if (-not (Test-Path $DataDir)) { New-Item -ItemType Directory -Path $DataDir | O
 
 $LastTimestamps = @{}
 
+# Carrega chave Bearer da API ICICT/FioAres (variável de ambiente ou .env local)
+$FioApiKey = $env:FIOARES_API_KEY
+if (-not $FioApiKey) { $FioApiKey = $env:API_TOKEN }
+if (-not $FioApiKey) {
+    $envPath = Join-Path $BaseDir ".env"
+    if (Test-Path $envPath) {
+        foreach ($line in (Get-Content -Path $envPath -Encoding UTF8)) {
+            $trim = $line.Trim()
+            if (-not $trim -or $trim.StartsWith("#")) { continue }
+            if ($trim -match '^(?:FIOARES_API_KEY|API_TOKEN)\s*=\s*(.+)$') {
+                $candidate = $Matches[1].Trim().Trim('"').Trim("'")
+                if ($candidate) {
+                    $FioApiKey = $candidate
+                    if ($trim.StartsWith("FIOARES_API_KEY")) { break }
+                }
+            }
+        }
+    }
+}
+$FioHeaders = @{ 'Accept' = 'application/json' }
+if ($FioApiKey) {
+    $FioHeaders['Authorization'] = "Bearer $FioApiKey"
+}
+
 Clear-Host
 Write-Host "=========================================================================" -ForegroundColor Cyan
 Write-Host " 🛰️  MONITOR 24H FIOARES BRASIL — CONECTADO À API OFICIAL ICICT/FIOCRUZ" -ForegroundColor Green
 Write-Host " 🔗 Endpoint Primário: https://api-fioares.icict.fiocruz.br/estacoes" -ForegroundColor Yellow
+Write-Host " 🔐 Autenticação:      $(if ($FioApiKey) { 'Bearer Key configurada (.env)' } else { 'Anônima (sem key)' })" -ForegroundColor Yellow
 Write-Host " 🌐 Site Oficial:      https://airqualitystmufopa.pages.dev/" -ForegroundColor Yellow
 Write-Host " 📁 Banco de Dados:    $DataDir" -ForegroundColor Gray
 Write-Host "=========================================================================" -ForegroundColor Cyan
@@ -28,7 +53,7 @@ while ($true) {
 
     try {
         $fioUrl = "https://api-fioares.icict.fiocruz.br/estacoes?dtInicio=$yesterday&dtFim=$today"
-        $rawResp = Invoke-WebRequest -Uri $fioUrl -UseBasicParsing -TimeoutSec 20
+        $rawResp = Invoke-WebRequest -Uri $fioUrl -Headers $FioHeaders -UseBasicParsing -TimeoutSec 20
         $jsonText = [System.Text.Encoding]::UTF8.GetString($rawResp.RawContentStream.ToArray())
         $estacoes = $jsonText | ConvertFrom-Json
 

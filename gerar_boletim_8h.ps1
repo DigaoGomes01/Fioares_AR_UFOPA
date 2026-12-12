@@ -1,16 +1,39 @@
-param(
+﻿param(
     [switch]$EnviarWhatsApp = $false
 )
 
 $ErrorActionPreference = 'Stop'
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# 1. API FioAres
+# 1. API FioAres (com suporte a Bearer Key do .env ou variável de ambiente)
+$fioApiKey = $env:FIOARES_API_KEY
+if (-not $fioApiKey) { $fioApiKey = $env:API_TOKEN }
+if (-not $fioApiKey) {
+    $envPath = Join-Path $ScriptDir ".env"
+    if (Test-Path $envPath) {
+        foreach ($line in (Get-Content -Path $envPath -Encoding UTF8)) {
+            $trim = $line.Trim()
+            if (-not $trim -or $trim.StartsWith("#")) { continue }
+            if ($trim -match '^(?:FIOARES_API_KEY|API_TOKEN)\s*=\s*(.+)$') {
+                $candidate = $Matches[1].Trim().Trim('"').Trim("'")
+                if ($candidate) {
+                    $fioApiKey = $candidate
+                    if ($trim.StartsWith("FIOARES_API_KEY")) { break }
+                }
+            }
+        }
+    }
+}
+$fioHeaders = @{ 'Accept' = 'application/json' }
+if ($fioApiKey) {
+    $fioHeaders['Authorization'] = "Bearer $fioApiKey"
+}
+
 $today = (Get-Date).ToString('yyyy-MM-dd')
 $start = (Get-Date).AddDays(-3).ToString('yyyy-MM-dd')
 $url = "https://api-fioares.icict.fiocruz.br/estacoes?dtInicio=$start&dtFim=$today"
 
-$raw = Invoke-RestMethod -Uri $url -TimeoutSec 20
+$raw = Invoke-RestMethod -Uri $url -Headers $fioHeaders -TimeoutSec 20
 $stm = $raw | Where-Object { $_.idEstacao -eq 'fioares-santarem' }
 
 $mpMed   = $stm.medicoes | Where-Object { $_.sigla -eq 'MP2,5' }

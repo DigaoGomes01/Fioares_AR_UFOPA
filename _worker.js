@@ -20,12 +20,18 @@ export default {
       const targetUrl = `https://api-fioares.icict.fiocruz.br/${targetPath}${url.search}`;
 
       try {
+        const upstreamHeaders = {
+          'Accept': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) FioAres-Dashboard/1.0'
+        };
+        const apiKey = String(env?.FIOARES_API_KEY || env?.API_TOKEN || '').trim();
+        if (apiKey) {
+          upstreamHeaders['Authorization'] = `Bearer ${apiKey}`;
+        }
+
         const response = await fetch(targetUrl, {
           method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) FioAres-Dashboard/1.0'
-          },
+          headers: upstreamHeaders,
           cf: {
             cacheTtl: 60,
             cacheEverything: true
@@ -40,7 +46,7 @@ export default {
             'Access-Control-Allow-Origin': '*',
             'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
             'Access-Control-Allow-Headers': '*',
-            'Cache-Control': 'public, max-age=60, s-maxage=60'
+            'Cache-Control': response.ok ? 'public, max-age=60, s-maxage=60' : 'no-store'
           }
         });
       } catch (err) {
