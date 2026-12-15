@@ -245,6 +245,10 @@ $workerPath = Join-Path $ScriptDir "_worker.js"
 if (Test-Path $workerPath) {
     Copy-Item $workerPath -Destination (Join-Path $sitePubDir "_worker.js") -Force
 }
+$swPath = Join-Path $ScriptDir "sw.js"
+if (Test-Path $swPath) {
+    Copy-Item $swPath -Destination (Join-Path $sitePubDir "sw.js") -Force
+}
 $zipPath = Join-Path $ScriptDir "site_fioares.zip"
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Compress-Archive -Path "$sitePubDir\*" -DestinationPath $zipPath -Force

@@ -2461,8 +2461,8 @@
             <li><strong>Consentimento do Banner:</strong> o registro de que você já visualizou este aviso (chave <code>fioares_lgpd_consent</code>);</li>
             <li><strong>Cache Offline PWA:</strong> dados agregados das 5 estações para permitir visualização mesmo em conexões lentas ou offline.</li>
           </ul>
-          <h4>3. Ausência de Trackers Invasivos</h4>
-          <p>Não utilizamos pixels de rastreamento de redes sociais (Meta Pixel, TikTok Pixel), nem brokers de publicidade ou cookies invasivos de terceiros.</p>
+          <h4>3. Ausência de Trackers Invasivos e Métricas Anônimas</h4>
+          <p>Não utilizamos pixels de rastreamento de redes sociais (Meta Pixel, TikTok Pixel), nem brokers de publicidade ou cookies invasivos de terceiros. Contabilizamos apenas totais agregados e anônimos de acessos e downloads (sem armazenamento de IP ou dados pessoais) para fins de transparência pública e melhoria contínua da plataforma.</p>
           <h4>4. Direitos do Titular (Art. 18 da LGPD)</h4>
           <p>Como não armazenamos seus dados pessoais em servidores remotos, você detém controle total: basta limpar os dados do seu navegador para apagar todas as preferências locais instantaneamente.</p>
         </div>
@@ -4459,6 +4459,34 @@ setInterval(() => {
     if (badge) badge.textContent = '\u{1F4E1} Varredura autom\xE1tica: ' + m + ':' + s;
 }, 1000);
 
+// Métricas anônimas agregadas (LGPD Privacy by Design — sem cookies, sem PII)
+function trackFioMetric(eventName, meta) {
+  try {
+    if (!eventName || location.protocol === 'file:') return;
+    const payload = JSON.stringify({ event: eventName, meta: meta || '' });
+    if (navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: 'application/json' });
+      navigator.sendBeacon('/api-metricas/evento', blob);
+    } else {
+      fetch('/api-metricas/evento', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+window.addEventListener('appinstalled', () => {
+  trackFioMetric('pwa_install');
+});
+
+if (!window.__fioPageViewTracked) {
+  window.__fioPageViewTracked = true;
+  trackFioMetric('page_view');
+}
+
 // Instalação PWA (PC / Android / iOS)
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -4605,6 +4633,7 @@ function exportFullDatabaseCSV() {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  trackFioMetric('download_csv_panel');
 
   const msg = isEn 
     ? 'Complete database exported: <strong>' + fileName + '</strong> (' + totalCount.toLocaleString('en-US') + ' records)'
@@ -4725,6 +4754,7 @@ function showFioToast(msg) {
 }
 
 function copyAbntCitation() {
+  trackFioMetric('citation_copy');
   const citation = 'SIMÕES, Diego Gomes. Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia (CONAMA nº 506/2024 e nº 518/2026). Versão 3.1.1. Santarém: GP.CAA / ATMOS / UFOPA, 2026. Disponível em: https://github.com/DigaoGomes01/Fioares_AR_UFOPA. Acesso em: ' + new Date().toLocaleDateString('pt-BR') + '.';
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(citation).then(() => {
@@ -5703,6 +5733,7 @@ function downloadStoryPng() {
   link.download = `boletim_story_${st.fioId}_${dt}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
+  trackFioMetric('download_story_png', st.fioId);
   showFioToast(currentLang === 'en' ? '✅ Story 1080×1920 downloaded!' : '✅ Story 1080×1920 baixado!');
 }
 
@@ -5719,6 +5750,7 @@ async function shareStoryNative() {
         text: `Monitoramento oficial certificado CONAMA 506/2024 & 518/2026 — ${st.city}`,
         files: [file]
       });
+      trackFioMetric('share_story', st.fioId);
       return;
     }
   } catch (err) {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fioares-pwa-v8';
+const CACHE_NAME = 'fioares-pwa-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -30,8 +30,12 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.url.includes('monitorar-backend.mma.gov.br') || event.request.url.includes('/api-fioares/')) {
-    // Sempre busca dados frescos da API
+  if (
+    event.request.url.includes('monitorar-backend.mma.gov.br') ||
+    event.request.url.includes('/api-fioares/') ||
+    event.request.url.includes('/api-metricas/')
+  ) {
+    // Sempre busca dados frescos da API e não intercepta telemetria
     event.respondWith(fetch(event.request));
     return;
   }

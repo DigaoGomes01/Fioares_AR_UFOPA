@@ -1697,6 +1697,7 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    trackFioMetric3D('download_csv_panel', '3d');
 
     setTimeout(() => {
       toastText.textContent = '✅ Base de dados CSV baixada com sucesso!';
@@ -1704,10 +1705,23 @@
     }, 1000);
   }
 
+  function trackFioMetric3D(eventName, meta) {
+    try {
+      if (!eventName || location.protocol === 'file:') return;
+      const payload = JSON.stringify({ event: eventName, meta: meta || '' });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api-metricas/evento', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api-metricas/evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+      }
+    } catch (e) {}
+  }
+
   /* -------------------------------------------------------------
      INITIALIZATION ON LOAD
      ------------------------------------------------------------- */
   window.addEventListener('DOMContentLoaded', () => {
+    trackFioMetric3D('page_view_3d');
     renderStationBar();
     init3DGlobe();
     initHoloOrb();
