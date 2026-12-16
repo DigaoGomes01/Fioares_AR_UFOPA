@@ -5,23 +5,23 @@
 [![PWA](https://img.shields.io/badge/PWA-Installable-0f766e)](#instalação-como-aplicativo-pwa)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Plataforma web (PWA) e pipeline automatizado 24h de monitoramento, análise estatística e divulgação cidadã da qualidade do ar nas **5 estações amazônicas da Rede FioAres Brasil** (Fiocruz / Ministério do Meio Ambiente e Mudança do Clima — MMA / Ufopa), em conformidade com as **Resoluções CONAMA nº 506/2024** (padrões e IQAr) e **CONAMA nº 518/2026** (episódios críticos de poluição do ar) e diretrizes da **OMS**.
+Plataforma web (PWA) e pipeline automatizado 24h de monitoramento, análise estatística e divulgação cidadã da qualidade do ar nas **5 estações amazônicas da Rede FioAres Brasil** (Fiocruz / Ministério do Meio Ambiente e Mudança do Clima — MMA / Ufopa), alinhada à **Resolução CONAMA nº 506/2024**, ao **Guia Técnico do MMA (2026)** (IQAr sobre médias de 24h com representatividade mínima de 16h válidas e faixa N1 Boa de 0–15 µg/m³), às diretrizes diárias da **OMS (2021)** e, em seção independente, aos valores referenciais da **Resolução CONAMA nº 518/2026** (episódios críticos de poluição atmosférica). *Os dados em tempo real possuem caráter preliminar (pré-validado) e estão sujeitos à validação técnica posterior.*
 
 ---
 
 ## Principais Funcionalidades
 
 - **Monitoramento das 5 Estações Amazônicas:** Santarém (PA — Ufopa), Belém (PA), Amazonas (AM), Rondônia (RO) e Acre (AC), com atualização contínua via proxy edge (`_worker.js` no Cloudflare Pages) para a API oficial da Fiocruz.
-- **Classificação Normativa Dupla:** Cálculo determinístico de **IQAr** conforme **CONAMA nº 506/2024** e alertas de episódios críticos (**Atenção, Alerta e Emergência**) conforme **CONAMA nº 518/2026**, com comparação direta às diretrizes de MP₂,₅ da OMS.
+- **Separação Normativa (IQAr × Episódios Críticos):** Cálculo determinístico do **IQAr** conforme **CONAMA nº 506/2024 e Guia Técnico MMA (2026)** (média móvel/diária de 24h ≥ 16h válidas; N1 Boa: 0–15 µg/m³), estritamente separado em seção independente dos valores referenciais de 24h da **CONAMA nº 518/2026** (Atenção ≥ 50, Alerta ≥ 105 e Emergência ≥ 150 µg/m³), com esclarecimento explícito do Art. 5º (dependência de previsão de continuidade/dispersão desfavorável e declaração exclusiva pelos órgãos ambientais).
 - **Análise Temporal e Meteorológica:**
-  - Comparativo entre as 5 estações (média e pico de MP₂,₅);
-  - Termômetro / régua visual de qualidade do ar;
-  - Perfil diurno ("Qual o melhor e o pior horário do dia?");
-  - Resumo dia a dia + quadro geral colorido hora a hora (heatmap);
+  - Comparativo estatístico entre as 5 estações (média do período e maior média diária representativa de 24h frente à diretriz diária OMS de 15 µg/m³);
+  - Régua visual do IQAr atual (média móvel de 24h representativa);
+  - Perfil horário médio de MP₂,₅ (identificando o horário com menor concentração média de MP₂,₅, sem aplicar categorias do IQAr a registros horários);
+  - Resumo diário (24h, ≥16h válidas) + série horária e quadro geral em escala descritiva horária;
   - Correlação Temperatura × Umidade Relativa;
   - Visualização 3D interativa (`site_publicado/index_3d.html`).
-- **Tradução para Linguagem Cidadã (PT/EN):** Interface bilíngue (Português/Inglês) com guia prático de saúde para população geral e grupos sensíveis.
-- **Gerador de Boletim Story 1080×1920 em 1 Clique (v3.0):** Gera ao vivo no navegador o boletim vertical padrão broadcast (foto aérea de Santarém, Panorama do Dia, gráfico horário de MP₂,₅ com linha OMS 15 µg/m³, rosca de distribuição horária e quadro de episódios críticos CONAMA nº 518/2026) pronto para WhatsApp e Instagram.
+- **Tradução para Linguagem Cidadã (PT/EN):** Interface bilíngue (Português/Inglês) com orientações de saúde e atividades físicas baseadas exclusivamente no IQAr (24h), desvinculadas de episódios críticos.
+- **Gerador de Resumo Diário Story 1080×1920 em 1 Clique (v3.2):** Gera ao vivo no navegador o resumo vertical (Panorama do Dia com IQAr 24h representativo e comparação com a diretriz diária OMS de 15 µg/m³, série horária descritiva de MP₂,₅, distribuição horária descritiva e quadro independente de referências CONAMA nº 518/2026 com nota do Art. 5º).
 - **Arquitetura Ultraleve & Open Graph (v3.0):** Histórico desacoplado em `cache_dados.js` (HTML ~88% mais leve no 4G) + capa oficial `og-cover-fioares.png` (1200×630) para prévia profissional em redes sociais e mensageiros.
 - **Ciência Aberta e Portabilidade:** Download direto da série histórica completa em CSV com cabeçalhos CORS liberados (`/dados.csv`, `/data.csv`, `/fioares_amazon_air_quality_2026.csv`), cópia de citação ABNT em 1 clique e registro no Zenodo (DOI).
 - **PWA Instalável:** Suporte a instalação em Android, iOS e Desktop (`manifest.json` + `sw.js`).

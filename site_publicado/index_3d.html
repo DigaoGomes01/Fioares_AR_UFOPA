@@ -771,10 +771,10 @@
             <canvas id="holoOrbCanvas"></canvas>
           </div>
           <div class="holo-info">
-            <div class="holo-label" id="holoAqiLabel">Índice Holístico IQAr</div>
-            <div class="holo-value" id="holoAqiVal">27</div>
-            <div class="holo-status" id="holoAqiStatus">Qualidade BOA</div>
-            <div class="holo-desc" id="holoAqiDesc">Ar com padrão ideal para saúde humana e atividades ao ar livre no Campus Tapajós Ufopa.</div>
+            <div class="holo-label" id="holoAqiLabel">IQAr (Média 24h — Guia MMA 2026)</div>
+            <div class="holo-value" id="holoAqiVal">29</div>
+            <div class="holo-status" id="holoAqiStatus">N1 — BOA</div>
+            <div class="holo-desc" id="holoAqiDesc">Baixo risco à saúde para a maioria da população (média 24h compatível com N1: 0–15 µg/m³). Dados preliminares sujeitos à validação.</div>
           </div>
         </div>
 
@@ -782,9 +782,9 @@
         <div class="kpi-sub-grid">
           <div class="kpi-mini-card">
             <div class="mini-card-icon">🔬</div>
-            <div class="mini-card-title" id="lblKpiMp25">Partículas MP2.5</div>
+            <div class="mini-card-title" id="lblKpiMp25">MP2,5 (Média 24h)</div>
             <div class="mini-card-num" id="valKpiMp25" style="color:#34d399;">11.0 <span style="font-size:0.68rem;color:var(--text-muted)">µg/m³</span></div>
-            <div class="mini-card-sub" id="subKpiMp25">OMS: &lt; 15 µg/m³</div>
+            <div class="mini-card-sub" id="subKpiMp25">Diretriz diária OMS: 15 µg/m³</div>
           </div>
           <div class="kpi-mini-card">
             <div class="mini-card-icon">🌡️</div>
@@ -862,23 +862,23 @@
     <section class="guidance-section">
       <div class="guidance-card">
         <div class="guidance-icon">🏃</div>
-        <h4 id="rec1Title">Esportes & Exercícios</h4>
-        <p id="rec1Body">Qualidade ideal para corridas e práticas esportivas. Melhor intervalo de ventilação: entre 13:00 e 17:30.</p>
+        <h4 id="rec1Title">Atividades Físicas (Base: IQAr 24h)</h4>
+        <p id="rec1Body">Orientações baseadas exclusivamente no IQAr (24h). Consulte o perfil diurno para identificar o horário com menor concentração média de MP₂,₅.</p>
       </div>
       <div class="guidance-card">
         <div class="guidance-icon">👶</div>
         <h4 id="rec2Title">Crianças & Idosos</h4>
-        <p id="rec2Body">Sem restrições ambientais. Recomendada hidratação abundante devido à temperatura típica da região.</p>
+        <p id="rec2Body">Na faixa N1 (0–15 µg/m³), baixo risco para a maioria dos grupos sensíveis; mantenha hidratação e observe eventuais sintomas.</p>
       </div>
       <div class="guidance-card">
         <div class="guidance-icon">🫁</div>
         <h4 id="rec3Title">Pessoas com Asma / DPOC</h4>
-        <p id="rec3Body">Ambiente favorável. Mantenha os cuidados de rotina durante as transições de umidade ao entardecer.</p>
+        <p id="rec3Body">Mantenha sua medicação habitual e acompanhe a evolução das médias de 24h e dos boletins dos órgãos de saúde e meio ambiente.</p>
       </div>
       <div class="guidance-card">
         <div class="guidance-icon">🛡️</div>
-        <h4 id="rec4Title">Protocolo Científico</h4>
-        <p id="rec4Body">Dados validados conforme as Resoluções CONAMA nº 506/2024 (IQAr) e nº 518/2026 (Episódios Críticos) e diretrizes da OMS 2021.</p>
+        <h4 id="rec4Title">Separação Normativa & Validação</h4>
+        <p id="rec4Body">IQAr conforme CONAMA nº 506/2024 e Guia Técnico MMA (2026), independente dos referenciais de episódios críticos (CONAMA nº 518/2026). Dados preliminares sujeitos à validação.</p>
       </div>
     </section>
 
@@ -908,11 +908,11 @@
      ===================================================================== */
 
   const STATIONS = [
-    { id: '178589', fioId: 'fioares-santarem', city: 'Santarém (PA)',    sub: 'Campus Tapajós Ufopa (RU)', code: 'FIOTEC - Santarem', lat: -2.419813, lng: -54.739777, iq: 27, mp: 11.0, temp: 31.8, ur: 64 },
-    { id: '178587', fioId: 'fioares-belem',    city: 'Belém (PA)',       sub: 'Estação FioAres Belém',     code: 'FIOTEC - Belem',    lat: -1.408397, lng: -48.462754, iq: 24, mp: 9.8,  temp: 30.5, ur: 78 },
-    { id: '178586', fioId: 'fioares-amazonas', city: 'Manaus (AM)',      sub: 'Estação FioAres Amazonas',  code: 'FIOTEC - Amazonas', lat: -3.112545, lng: -60.011875, iq: 38, mp: 15.4, temp: 33.2, ur: 68 },
-    { id: '178588', fioId: 'fioares-rondonia', city: 'Porto Velho (RO)', sub: 'Estação FioAres Rondônia',  code: 'FIOTEC - Rondonia', lat: -8.798777, lng: -63.830615, iq: 45, mp: 19.2, temp: 34.0, ur: 58 },
-    { id: '178585', fioId: 'fioares-acre',     city: 'Rio Branco (AC)',  sub: 'Estação FioAres Acre',      code: 'FIOTEC - Acre',     lat: -9.954652, lng: -67.863118, iq: 31, mp: 12.6, temp: 32.1, ur: 62 }
+    { id: '178589', fioId: 'fioares-santarem', city: 'Santarém (PA)',    sub: 'Campus Tapajós Ufopa (RU)', code: 'FIOTEC - Santarem', lat: -2.419813, lng: -54.739777, iq: 29, mp: 11.0, temp: 31.8, ur: 64 },
+    { id: '178587', fioId: 'fioares-belem',    city: 'Belém (PA)',       sub: 'Estação FioAres Belém',     code: 'FIOTEC - Belem',    lat: -1.408397, lng: -48.462754, iq: 27, mp: 9.8,  temp: 30.5, ur: 78 },
+    { id: '178586', fioId: 'fioares-amazonas', city: 'Manaus (AM)',      sub: 'Estação FioAres Amazonas',  code: 'FIOTEC - Amazonas', lat: -3.112545, lng: -60.011875, iq: 40, mp: 15.4, temp: 33.2, ur: 68 },
+    { id: '178588', fioId: 'fioares-rondonia', city: 'Porto Velho (RO)', sub: 'Estação FioAres Rondônia',  code: 'FIOTEC - Rondonia', lat: -8.798777, lng: -63.830615, iq: 44, mp: 19.2, temp: 34.0, ur: 58 },
+    { id: '178585', fioId: 'fioares-acre',     city: 'Rio Branco (AC)',  sub: 'Estação FioAres Acre',      code: 'FIOTEC - Acre',     lat: -9.954652, lng: -67.863118, iq: 35, mp: 12.6, temp: 32.1, ur: 62 }
   ];
 
   let currentStationId = '178589';
@@ -929,14 +929,14 @@
       btnViewAll: '🛰️ Amazônia',
       btnViewStm: '🎯 Santarém (Ufopa)',
       btnAutoSpin: '🔄 Rotação 3D',
-      holoAqiLabel: 'Índice Holístico IQAr',
-      holoStatusBoa: 'Qualidade BOA',
-      holoStatusMod: 'Qualidade MODERADA',
-      holoStatusRuim: 'Qualidade RUIM',
-      holoDescBoa: 'Padrão ideal para saúde humana e atividades ao ar livre no Campus Tapajós Ufopa.',
-      holoDescMod: 'Pessoas com sensibilidade respiratória devem evitar esforços prolongados.',
-      holoDescRuim: 'Toda a população pode apresentar sintomas; evite atividades ao ar livre.',
-      lblKpiMp25: 'Partículas MP2.5',
+      holoAqiLabel: 'IQAr (Média 24h — Guia MMA 2026)',
+      holoStatusBoa: 'N1 — BOA',
+      holoStatusMod: 'N2 — MODERADA',
+      holoStatusRuim: 'N3 — RUIM',
+      holoDescBoa: 'Baixo risco à saúde para a maioria da população (faixa N1: 0–15 µg/m³ em 24h). Dados preliminares sujeitos à validação.',
+      holoDescMod: 'Pessoas de grupos sensíveis devem reduzir esforços prolongados ao ar livre. Dados preliminares sujeitos à validação.',
+      holoDescRuim: 'Toda a população pode apresentar sintomas; reduza esforço intenso ao ar livre. Independente de episódios críticos CONAMA 518.',
+      lblKpiMp25: 'MP2,5 (Média 24h)',
       lblKpiTemp: 'Temperatura',
       lblKpiUmid: 'Umidade Relativa',
       lblDispersionTitle: 'Dinâmica Atmosférica & Inversão Térmica',
@@ -956,14 +956,14 @@
       btnViewAll: '🛰️ Amazon Basin',
       btnViewStm: '🎯 Santarém (Ufopa)',
       btnAutoSpin: '🔄 3D Turntable',
-      holoAqiLabel: 'Holistic AQI Index',
-      holoStatusBoa: 'Air Quality GOOD',
-      holoStatusMod: 'Air Quality MODERATE',
-      holoStatusRuim: 'Air Quality UNHEALTHY',
-      holoDescBoa: 'Optimal clean air for human health and outdoor sports at Ufopa Tapajós Campus.',
-      holoDescMod: 'Individuals with respiratory sensitivity should reduce prolonged outdoor exertion.',
-      holoDescRuim: 'General population may experience symptoms; avoid prolonged outdoor exertion.',
-      lblKpiMp25: 'PM2.5 Particles',
+      holoAqiLabel: 'IQAr (24h Avg — MMA Guide 2026)',
+      holoStatusBoa: 'N1 — GOOD',
+      holoStatusMod: 'N2 — MODERATE',
+      holoStatusRuim: 'N3 — POOR',
+      holoDescBoa: 'Low health risk for most of the population (band N1: 0–15 µg/m³ 24h avg). Preliminary data subject to validation.',
+      holoDescMod: 'Individuals in sensitive groups should reduce prolonged outdoor exertion. Preliminary data subject to validation.',
+      holoDescRuim: 'General population may experience symptoms; reduce intense outdoor exertion. Independent of CONAMA 518 critical episodes.',
+      lblKpiMp25: 'PM2.5 (24h Avg)',
       lblKpiTemp: 'Temperature',
       lblKpiUmid: 'Relative Humidity',
       lblDispersionTitle: 'Atmospheric Dynamics & Thermal Inversion',

@@ -5,8 +5,8 @@
 **E-mail de Contato:** sdgomes98@gmail.com  
 **Currículo Lattes:** [http://lattes.cnpq.br/0530949383805146](http://lattes.cnpq.br/0530949383805146)  
 **Assinatura Digital de Autoria Técnica:** `RGlnw6NvIEdvbWVz`  
-**Versão:** 2.4  
-**Data de Publicação:** Novembro de 2026  
+**Versão:** 3.2  
+**Data de Publicação:** Dezembro de 2026  
 **Jurisdição:** República Federativa do Brasil  
 
 ---
@@ -30,13 +30,13 @@ Este documento formaliza as **17 diretrizes de conformidade jurídica, proteçã
 * **Fundamentação:** Art. 7º, I da LGPD e diretrizes de transparência de cookies e dados de navegação.
 * **Aplicação:** Implementação de banner flutuante claro informando que o site utiliza exclusivamente o `LocalStorage` do navegador do próprio usuário para persistir preferências (idioma e estação selecionada) e cache PWA offline, com botão expresso de aceite.
 
-#### 4. Isenção de Responsabilidade Médica (*Medical Disclaimer*)
+#### 4. Isenção de Responsabilidade Médica (*Medical Disclaimer*) e Caráter Preliminar dos Dados
 * **Fundamentação:** Código Civil Brasileiro (arts. 186 e 927) e Lei nº 12.842/2013 (Ato Médico).
-* **Aplicação:** Declaração explícita de que os índices de qualidade do ar (IQAr) e os níveis de MP₂.₅ possuem finalidade unicamente educativa e meteorológico-ambiental. Não constituem laudos médicos individuais nem substituem diagnósticos clínicos, prescrições de pneumologistas ou avaliações de saúde ocupacional.
+* **Aplicação:** Declaração explícita de que o Índice de Qualidade do Ar (IQAr — calculado sobre médias de 24h com representatividade mínima de 16h válidas, faixa N1 Boa de 0 a 15 µg/m³, conforme Resolução CONAMA nº 506/2024 e Guia Técnico do MMA 2026) e as concentrações horárias de MP₂,₅ possuem finalidade exclusivamente informativa e educativa. Os dados em tempo real provenientes da API FioAres/MonitorAr possuem caráter **preliminar (pré-validado)**, estando sujeitos à validação técnica posterior, e não constituem certificação documental nem laudo médico individual.
 
-#### 5. Isenção de Responsabilidade em Emergências e Defesa Civil
-* **Fundamentação:** Lei Federal nº 12.608/2012 (Política Nacional de Proteção e Defesa Civil).
-* **Aplicação:** Aviso explícito orientando que, em situações de queimadas severas, nuvens densas de fumaça ou desastres climáticos, os comunicados oficiais e ordens de evacuação da Defesa Civil (199), Corpo de Bombeiros (193) e Secretarias Municipais de Saúde têm precedência absoluta sobre medições de sensores.
+#### 5. Separação Normativa e Isenção em Episódios Críticos e Defesa Civil
+* **Fundamentação:** Lei Federal nº 12.608/2012 (Política Nacional de Proteção e Defesa Civil), Resolução CONAMA nº 506/2024 e Guia Técnico MMA (2026) (IQAr — instrumento de comunicação pública), e Resolução CONAMA nº 518, de 06/11/2026 (DOU de 12/11/2026 — Planos e Valores Referenciais para Episódios Críticos de Poluição do Ar, revogando a Resolução CONAMA nº 491/2018).
+* **Aplicação:** A plataforma mantém **separação conceitual, metodológica e visual absoluta** entre as categorias do **IQAr** (Boa, Moderada, Ruim, Muito Ruim e Péssima) e os valores referenciais para **episódios críticos** (Atenção ≥ 50 µg/m³, Alerta ≥ 105 µg/m³ e Emergência ≥ 150 µg/m³ para MP₂,₅ em média de 24h). A superação isolada de um valor referencial de 24h **não caracteriza automaticamente um episódio crítico**: conforme o Art. 5º da CONAMA nº 518/2026, a declaração formal exige previsão de continuidade das emissões/concentrações e condições meteorológicas desfavoráveis à dispersão nas 24h subsequentes, competindo exclusivamente aos órgãos ambientais estaduais e distrital (Arts. 4º e 5º). As orientações de saúde e atividades físicas são desvinculadas dos estados de episódios críticos, e os comunicados oficiais dos órgãos ambientais, Defesa Civil (199), Corpo de Bombeiros (193) e serviços de saúde têm precedência absoluta.
 
 #### 6. Atribuição e Origem dos Dados Públicos Abertos
 * **Fundamentação:** Lei de Acesso à Informação (Lei Federal nº 12.527/2011) e Decreto nº 8.777/2016 (Política de Dados Abertos).
@@ -86,4 +86,4 @@ Este documento formaliza as **17 diretrizes de conformidade jurídica, proteçã
 
 #### 17. Vigência, Histórico de Versões e Foro de Eleição
 * **Fundamentação:** Código de Processo Civil (art. 63).
-* **Aplicação:** Estipulação da versão (v2.4), vigência contínua a partir de Novembro de 2026 e eleição das leis brasileiras para a resolução de quaisquer litígios decorrentes do uso da plataforma.
+* **Aplicação:** Estipulação da versão (v3.2 — atualizada com as diretrizes do Ministério da Saúde, Guia Técnico MMA 2026 com faixa N1 Boa de 0–15 µg/m³ em 24h, separação conceitual/visual entre IQAr e CONAMA nº 518/2026, e sinalização de dados preliminares sujeitos à validação), vigência contínua a partir de Dezembro de 2026 e eleição das leis brasileiras para a resolução de quaisquer litígios decorrentes do uso da plataforma.

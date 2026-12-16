@@ -51,9 +51,21 @@ if ($dadosHoje.Count -lt 12) {
 }
 $serie24h = $serie24h | Sort-Object { [DateTime]$_.data }
 
-# Estatísticas
+function Get-ConamaIqar24h([double]$mp24h) {
+    if ($mp24h -lt 0) { return 0 }
+    $c = [Math]::Round($mp24h, [MidpointRounding]::ToEven)
+    if ($c -le 15.0) { return [int][Math]::Round(($c / 15.0) * 40.0, [MidpointRounding]::ToEven) }
+    if ($c -le 50.0) { return [int][Math]::Round(41.0 + (($c - 16.0) / 34.0) * 39.0, [MidpointRounding]::ToEven) }
+    if ($c -le 75.0) { return [int][Math]::Round(81.0 + (($c - 51.0) / 24.0) * 39.0, [MidpointRounding]::ToEven) }
+    if ($c -le 125.0) { return [int][Math]::Round(121.0 + (($c - 76.0) / 49.0) * 79.0, [MidpointRounding]::ToEven) }
+    if ($c -le 300.0) { return [int][Math]::Round(201.0 + (($c - 126.0) / 174.0) * 199.0, [MidpointRounding]::ToEven) }
+    return [int][Math]::Min(500, [Math]::Round(400.0 + ($c - 300.0), [MidpointRounding]::ToEven))
+}
+
+# Estatísticas (representatividade mínima de 16h em 24h — Guia Técnico MMA 2026)
 $valoresDouble = $serie24h | ForEach-Object { [double]("$($_.valor)" -replace ',', '.') }
-$iqarList = $serie24h | Where-Object { $_.iqar } | ForEach-Object { [int]$_.iqar }
+$totalHorasValidas = $serie24h.Count
+$isRepresentativo24h = ($totalHorasValidas -ge 16)
 
 $mediaDiaria = [Math]::Round(($valoresDouble | Measure-Object -Average).Average, 1)
 $picoValor = [Math]::Round(($valoresDouble | Measure-Object -Maximum).Maximum, 1)
@@ -61,63 +73,93 @@ $picoValor = [Math]::Round(($valoresDouble | Measure-Object -Maximum).Maximum, 1
 $pontoPico = $serie24h | Where-Object { [Math]::Round([double]("$($_.valor)" -replace ',', '.'), 1) -eq $picoValor } | Select-Object -First 1
 $horaPico = if ($pontoPico.data.Length -ge 16) { $pontoPico.data.Substring(11,2) + "h" + $pontoPico.data.Substring(14,2) } else { "00h00" }
 
-$mediaIq = if ($iqarList.Count -gt 0) {
-    [int][Math]::Round(($iqarList | Measure-Object -Average).Average)
-} else {
-    90
-}
+$mediaIq = if ($isRepresentativo24h) { Get-ConamaIqar24h $mediaDiaria } else { $null }
+$mediaIqStr = if ($isRepresentativo24h) { "$mediaIq pts" } else { "Indisponível (<16h)" }
 
-# Classificação Dinâmica Oficial — Resolução CONAMA nº 506/2024
-if ($mediaDiaria -le 15.0) {
-    $faixaTexto = "BOA"
-    $faixaTextoTxt = "BOA"
+# Classificação Dinâmica do IQAr — CONAMA nº 506/2024 & Guia Técnico MMA (2026)
+# Desvinculada dos estados de episódios críticos da CONAMA nº 518/2026 e sem expressões de falsa segurança
+if (-not $isRepresentativo24h) {
+    $faixaTexto = "DADOS PARCIAIS (&lt;16h)"
+    $faixaTextoTxt = "DADOS PARCIAIS (<16h)"
+    $faixaCor = "#475569"
+    $faixaBg = "rgba(100, 116, 139, 0.16)"
+    $faixaBorder = "#64748b"
+    $pointerPct = 10
+    $recomendacaoHtml = "Janela com apenas $totalHorasValidas h v&aacute;lidas (m&iacute;nimo de 16h para IQAr 24h). Acompanhe os registros hor&aacute;rios recentes e comunicados dos &oacute;rg&atilde;os ambientais."
+    $recomendacaoTxt = "Janela com apenas $totalHorasValidas h válidas (mínimo de 16h para IQAr 24h). Acompanhe os registros horários recentes e comunicados dos órgãos ambientais."
+} elseif ($mediaIq -le 40) {
+    $faixaTexto = "N1 — BOA"
+    $faixaTextoTxt = "N1 — BOA"
     $faixaCor = "#0a6e3f"
     $faixaBg = "rgba(22, 163, 74, 0.12)"
     $faixaBorder = "#16a34a"
-    $pointerPct = [Math]::Max(5, [Math]::Min(20, [Math]::Round(($mediaDiaria / 15.0) * 20)))
-    $recomendacaoHtml = "Atividades ao ar livre liberadas para todos, manter hidrata&ccedil;&atilde;o regular e ambientes ventilados normalmente."
-    $recomendacaoTxt = "Atividades ao ar livre liberadas para todos, manter hidratação regular e ambientes ventilados normalmente."
-} elseif ($mediaDiaria -le 50.0) {
-    $faixaTexto = "MODERADA"
-    $faixaTextoTxt = "MODERADA"
+    $pointerPct = [Math]::Max(5, [Math]::Min(20, [Math]::Round(($mediaIq / 40.0) * 20)))
+    $recomendacaoHtml = "Condi&ccedil;&otilde;es adequadas para atividades cotidianas e exerc&iacute;cios ao ar livre; mantenha hidrata&ccedil;&atilde;o e acompanhe eventuais sintomas em pessoas muito sens&iacute;veis."
+    $recomendacaoTxt = "Condições adequadas para atividades cotidianas e exercícios ao ar livre; mantenha hidratação e acompanhe eventuais sintomas em pessoas muito sensíveis."
+} elseif ($mediaIq -le 80) {
+    $faixaTexto = "N2 — MODERADA"
+    $faixaTextoTxt = "N2 — MODERADA"
     $faixaCor = "#a86602"
     $faixaBg = "rgba(245, 158, 11, 0.12)"
     $faixaBorder = "#f59e0b"
-    $pointerPct = [Math]::Round(20 + (($mediaDiaria - 15.0) / 35.0) * 20)
-    $recomendacaoHtml = "Pessoas de grupos sens&iacute;veis devem reduzir esfor&ccedil;o f&iacute;sico pesado ao ar livre e manter boa hidrata&ccedil;&atilde;o."
-    $recomendacaoTxt = "Pessoas de grupos sensíveis devem reduzir esforço físico pesado ao ar livre e manter boa hidratação."
-} elseif ($mediaDiaria -le 75.0) {
-    $faixaTexto = "RUIM"
-    $faixaTextoTxt = "RUIM"
+    $pointerPct = [Math]::Round(20 + (($mediaIq - 40.0) / 40.0) * 20)
+    $recomendacaoHtml = "Pessoas de grupos sens&iacute;veis devem reduzir esfor&ccedil;os f&iacute;sicos pesados ou prolongados ao ar livre e manter boa hidrata&ccedil;&atilde;o."
+    $recomendacaoTxt = "Pessoas de grupos sensíveis devem reduzir esforços físicos pesados ou prolongados ao ar livre e manter boa hidratação."
+} elseif ($mediaIq -le 120) {
+    $faixaTexto = "N3 — RUIM"
+    $faixaTextoTxt = "N3 — RUIM"
     $faixaCor = "#c2410c"
     $faixaBg = "rgba(234, 88, 12, 0.12)"
     $faixaBorder = "#ea580c"
-    $pointerPct = [Math]::Round(40 + (($mediaDiaria - 50.0) / 25.0) * 20)
-    $recomendacaoHtml = "Evite atividades f&iacute;sicas intensas ao ar livre, especialmente &agrave; noite e na madrugada, e <strong>reforce a hidrata&ccedil;&atilde;o</strong>."
-    $recomendacaoTxt = "Evite atividades físicas intensas ao ar livre, especialmente à noite e na madrugada, e reforce a hidratação."
-} elseif ($mediaDiaria -le 125.0) {
-    $faixaTexto = "MUITO RUIM"
-    $faixaTextoTxt = "MUITO RUIM"
+    $pointerPct = [Math]::Round(40 + (($mediaIq - 80.0) / 40.0) * 20)
+    $recomendacaoHtml = "Reduza esfor&ccedil;o f&iacute;sico intenso ou prolongado ao ar livre e <strong>reforce a hidrata&ccedil;&atilde;o</strong>; grupos sens&iacute;veis devem preferir ambientes internos protegidos."
+    $recomendacaoTxt = "Reduza esforço físico intenso ou prolongado ao ar livre e reforce a hidratação; grupos sensíveis devem preferir ambientes internos protegidos."
+} elseif ($mediaIq -le 200) {
+    $faixaTexto = "N4 — MUITO RUIM"
+    $faixaTextoTxt = "N4 — MUITO RUIM"
     $faixaCor = "#b91c1c"
     $faixaBg = "rgba(220, 38, 38, 0.12)"
     $faixaBorder = "#dc2626"
-    $pointerPct = [Math]::Round(60 + (($mediaDiaria - 75.0) / 50.0) * 20)
-    $recomendacaoHtml = "Evite atividades ao ar livre, mantenha janelas fechadas e use m&aacute;scara protetora PFF2/N95 em caso de sa&iacute;da."
-    $recomendacaoTxt = "Evite atividades ao ar livre, mantenha janelas fechadas e use máscara protetora PFF2/N95 em caso de saída."
+    $pointerPct = [Math]::Round(60 + (($mediaIq - 120.0) / 80.0) * 20)
+    $recomendacaoHtml = "Evite exerc&iacute;cios ao ar livre, mantenha janelas fechadas durante picos de fuma&ccedil;a e considere m&aacute;scara PFF2/N95 em deslocamentos externos."
+    $recomendacaoTxt = "Evite exercícios ao ar livre, mantenha janelas fechadas durante picos de fumaça e considere máscara PFF2/N95 em deslocamentos externos."
 } else {
-    $faixaTexto = "P&Eacute;SSIMA"
-    $faixaTextoTxt = "PÉSSIMA"
+    $faixaTexto = "N5 — P&Eacute;SSIMA"
+    $faixaTextoTxt = "N5 — PÉSSIMA"
     $faixaCor = "#6b21a8"
     $faixaBg = "rgba(126, 34, 206, 0.12)"
     $faixaBorder = "#7e22ce"
-    $pointerPct = [Math]::Min(95, [Math]::Round(80 + (($mediaDiaria - 125.0) / 175.0) * 20))
-    $recomendacaoHtml = "Alerta de emerg&ecirc;ncia: permane&ccedil;a em ambientes fechados com ar filtrado e procure socorro m&eacute;dico se sentir falta de ar."
-    $recomendacaoTxt = "Alerta de emergência: permaneça em ambientes fechados com ar filtrado e procure socorro médico se sentir falta de ar."
+    $pointerPct = [Math]::Min(95, [Math]::Round(80 + (($mediaIq - 200.0) / 200.0) * 20))
+    $recomendacaoHtml = "Risco elevado de agravos agudos: evite atividades ao ar livre, permane&ccedil;a em ambiente fechado protegido e procure atendimento de sa&uacute;de se sentir falta de ar."
+    $recomendacaoTxt = "Risco elevado de agravos agudos: evite atividades ao ar livre, permaneça em ambiente fechado protegido e procure atendimento de saúde se sentir falta de ar."
 }
 
-# OMS
-$omsRazao = [Math]::Round(($mediaDiaria / 15.0), 0)
-$omsNota = "${omsRazao}x acima do limite da OMS (15 &micro;g/m&sup3;)"
+# Comparação com diretriz diária da OMS (15 µg/m³ em 24h) — somente quando representativo (>= 16h)
+if (-not $isRepresentativo24h) {
+    $omsNota = "Amostragem parcial ($totalHorasValidas h/24h &lt; 16h)"
+    $omsNotaTxt = "amostragem parcial ($totalHorasValidas h/24h < 16h)"
+} elseif ($mediaDiaria -gt 15.0) {
+    $omsRazao = [Math]::Round(($mediaDiaria / 15.0), 1)
+    $omsRazaoFmt = ("{0:N1}" -f $omsRazao) -replace '\.', ','
+    $omsNota = "${omsRazaoFmt}x o valor-guia di&aacute;rio OMS (15 &micro;g/m&sup3;)"
+    $omsNotaTxt = "${omsRazaoFmt}x o valor-guia diário OMS (15 µg/m³)"
+} else {
+    $omsNota = "Dentro do valor-guia di&aacute;rio OMS (&le; 15 &micro;g/m&sup3;)"
+    $omsNotaTxt = "dentro do valor-guia diário OMS (≤ 15 µg/m³)"
+}
+
+# Referência independente CONAMA nº 518/2026 (Art. 5º — sem declaração automática)
+$crit518Txt = if (-not $isRepresentativo24h) {
+    "Sem representatividade 24h (<16h) para comparação com referenciais da CONAMA 518/2026."
+} elseif ($mediaDiaria -ge 150.0) {
+    "Referencial 24h de Emergência (≥150 µg/m³) superado — não caracteriza episódio crítico automático (depende de previsão 24h e declaração do órgão ambiental, Art. 5º)."
+} elseif ($mediaDiaria -ge 105.0) {
+    "Referencial 24h de Alerta (≥105 µg/m³) superado — não caracteriza episódio crítico automático (depende de previsão 24h e declaração do órgão ambiental, Art. 5º)."
+} elseif ($mediaDiaria -ge 50.0) {
+    "Referencial 24h de Atenção (≥50 µg/m³) superado — não caracteriza episódio crítico automático (depende de previsão 24h e declaração do órgão ambiental, Art. 5º)."
+} else {
+    "Abaixo dos valores referenciais de 24h da CONAMA 518/2026 (<50 µg/m³)."
+}
 
 # Clima
 $tempValidos = $tempMed.dados | Where-Object { $_.data -like "$today*" -and $_.valor -ne '99999' }
@@ -129,18 +171,17 @@ $urDoubleList = $urValidos | ForEach-Object { [double]("$($_.valor)" -replace ',
 $maxTemp = if ($tempDoubleList) { [Math]::Round(($tempDoubleList | Measure-Object -Maximum).Maximum, 1) } else { 36.0 }
 $minUr = if ($urDoubleList) { [Math]::Round(($urDoubleList | Measure-Object -Minimum).Minimum, 0) } else { 31 }
 
-$climaFrase = "Tarde quente e seca"
-$dataFmt = "01/11/2026"
+$climaFrase = "Extremos meteorol&oacute;gicos"
+$dataFmt = (Get-Date).ToString('dd/MM/yyyy')
 
-# Gráfico SVG
+# Gráfico SVG (Concentrações HORÁRIAS em escala descritiva — sem linha OMS 24h sobre barras horárias)
 $chartWidth = 980
 $chartHeight = 310
 $baseY = 245
 $topY = 35
 $usableH = $baseY - $topY
-$chartMax = 205.0
-
-$omsLineY = [Math]::Round($baseY - ((15.0 / $chartMax) * $usableH), 1)
+$chartMax = [Math]::Max(50.0, [Math]::Ceiling(($picoValor * 1.15) / 25.0) * 25.0)
+$avgLineY = [Math]::Round($baseY - (($mediaDiaria / $chartMax) * $usableH), 1)
 
 $totalBarras = $serie24h.Count
 $barW = 24
@@ -158,18 +199,16 @@ for ($i = 0; $i -lt $totalBarras; $i++) {
     $by = [Math]::Round($baseY - $barH, 1)
     $centerX = [Math]::Round($bx + ($barW / 2), 1)
 
-    $barCor = if ($v -ge 75) {
-        "#dc2626"
-    } elseif ($v -ge 50) {
-        "#ea580c"
-    } elseif ($v -ge 35) {
-        "#f97316"
-    } elseif ($v -ge 22) {
-        "#f59e0b"
-    } elseif ($v -ge 15) {
-        "#eab308"
+    $barCor = if ($v -gt 75) {
+        "#7f1d1d"
+    } elseif ($v -gt 50) {
+        "#c2410c"
+    } elseif ($v -gt 35) {
+        "#d97706"
+    } elseif ($v -gt 15) {
+        "#0284c7"
     } else {
-        "#22c55e"
+        "#0f766e"
     }
 
     $barsSvg += "<rect x='$bx' y='$by' width='$barW' height='$barH' rx='3' fill='$barCor'/>`n"
@@ -183,16 +222,16 @@ for ($i = 0; $i -lt $totalBarras; $i++) {
 
 $chartSvg = @"
 <svg width="$chartWidth" height="$chartHeight" viewBox="0 0 $chartWidth $chartHeight" xmlns="http://www.w3.org/2000/svg">
-  <text x="65" y="24" fill="#ef4444" font-size="17" font-weight="700">Pior momento: Madrugada</text>
-  <text x="$($chartWidth - 30)" y="24" fill="#eab308" font-size="17" font-weight="700" text-anchor="end">Melhoria: Tarde/Noite</text>
+  <text x="65" y="24" fill="#cbd5e1" font-size="16" font-weight="700">Concentra&#231;&#245;es Hor&#225;rias de MP2,5 (escala descritiva hor&#225;ria)</text>
+  <text x="$($chartWidth - 30)" y="24" fill="#94a3b8" font-size="14" font-weight="600" text-anchor="end">IQAr e OMS aplicam-se &#224; m&#233;dia de 24h</text>
 
   <g transform="translate(24, 145) rotate(-90)">
-    <text x="0" y="0" fill="#94a3b8" font-size="15" font-weight="600" text-anchor="middle">Fuma&#231;a (MP2,5)</text>
+    <text x="0" y="0" fill="#94a3b8" font-size="15" font-weight="600" text-anchor="middle">MP2,5 hor&#225;rio (&#181;g/m&#179;)</text>
   </g>
 
-  <line x1="55" y1="$omsLineY" x2="$($chartWidth - 30)" y2="$omsLineY" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="6,4"/>
-  <rect x="$($chartWidth - 215)" y="$($omsLineY - 20)" width="185" height="18" fill="#131e2f" rx="3"/>
-  <text x="$($chartWidth - 30)" y="$($omsLineY - 6)" fill="#ef4444" font-size="14" font-weight="700" text-anchor="end">Limite OMS (15 &#181;g/m&#179;)</text>
+  <line x1="55" y1="$avgLineY" x2="$($chartWidth - 30)" y2="$avgLineY" stroke="#e2e8f0" stroke-width="1.8" stroke-dasharray="6,4"/>
+  <rect x="$($chartWidth - 245)" y="$($avgLineY - 20)" width="215" height="18" fill="#131e2f" rx="3"/>
+  <text x="$($chartWidth - 30)" y="$($avgLineY - 6)" fill="#e2e8f0" font-size="13.5" font-weight="700" text-anchor="end">M&#233;dia 24h ($mediaDiaria &#181;g/m&#179;)</text>
 
   <line x1="55" y1="$baseY" x2="$($chartWidth - 30)" y2="$baseY" stroke="#334155" stroke-width="2"/>
   $barsSvg
@@ -467,10 +506,10 @@ $html = @"
     <div class="station-badge">Esta&ccedil;&atilde;o de Santar&eacute;m - PA</div>
   </div>
 
-  <!-- 2. STATUS BANNER -->
+  <!-- 2. STATUS BANNER (IQAr 24h — CONAMA 506/2024 & Guia MMA 2026) -->
   <div class="status-banner">
     <div class="status-title">$faixaTexto</div>
-    <div class="status-sub">IQAr M&eacute;dio: $mediaIq pts (Escala CONAMA)</div>
+    <div class="status-sub">IQAr (24h): $mediaIqStr (CONAMA 506/2024 &amp; Guia MMA 2026 · $totalHorasValidas h v&aacute;lidas)</div>
   </div>
 
   <!-- 3. GAUGE BAR -->
@@ -499,10 +538,10 @@ $html = @"
 
     <div class="card-box">
       <div class="card-header">
-        $svgAlert <span>PICO CR&Iacute;TICO</span>
+        $svgAlert <span>M&Aacute;XIMA HOR&Aacute;RIA</span>
       </div>
       <div class="card-value">$picoValorStr <small>&micro;g/m&sup3;</small></div>
-      <div class="card-note">Registrado &agrave;s $horaPico</div>
+      <div class="card-note">Registro hor&aacute;rio &agrave;s $horaPico (n&atilde;o equivale a IQAr)</div>
     </div>
 
     <div class="card-box">
@@ -532,8 +571,8 @@ $html = @"
 
   <!-- 7. RODAPÉ -->
   <div class="footer-bar">
-    <div>Fonte dos dados: Sensores de Qualidade do Ar</div>
-    <div>Monitoramento Ambiental Aut&ocirc;nomo</div>
+    <div>Fonte: Rede FioAres (Fiocruz / MMA / Ufopa) &bull; Dados preliminares sujeitos &agrave; valida&ccedil;&atilde;o</div>
+    <div>IQAr (CONAMA 506/2024) independente de Epis&oacute;dios Cr&iacute;ticos (CONAMA 518/2026)</div>
   </div>
 
 </body>
@@ -566,25 +605,27 @@ $finalPng = Join-Path $ScriptDir "boletim_santarem_latest.png"
 Copy-Item $tempPng $finalPng -Force
 Write-Host "Renderizado com sucesso em $finalPng"
 
-# Legenda oficial para WhatsApp
+# Legenda para WhatsApp
 $legenda = @"
-🚨 *BOLETIM DA QUALIDADE DO AR — SANTARÉM (PA)*
-*Consolidado: $dataFmt • Estação Ufopa Campus Tapajós*
+📊 *RESUMO DA QUALIDADE DO AR — SANTARÉM (PA)*
+*Referência: $dataFmt • Estação Ufopa Campus Tapajós ($totalHorasValidas h válidas)*
 
-📊 *STATUS:* $faixaTextoTxt
-📈 *IQAr Médio:* $mediaIq pts (Escala CONAMA)
-💨 *Média Diária:* $mediaDiariaStr µg/m³ ($omsNotaTxt)
-⚠️ *Pico Crítico:* $picoValorStr µg/m³ (às $horaPico)
-🌡️ *Clima:* $maxTempStr°C | 💧 $minUr% umidade ($climaFrase)
+🟢 *IQAr (24h — CONAMA 506/2024 & Guia MMA 2026):* $faixaTextoTxt ($mediaIqStr)
+💨 *Média de 24h (MP₂,₅):* $mediaDiariaStr µg/m³ ($omsNotaTxt)
+📈 *Máxima Horária (registro pontual):* $picoValorStr µg/m³ (às $horaPico)
+🌡️ *Clima:* $maxTempStr°C | 💧 $minUr% umidade
 
-💡 *RECOMENDAÇÕES:*
+📋 *Referências para Episódios Críticos (CONAMA 518/2026 — seção independente do IQAr):*
+$crit518Txt
+
+💡 *ORIENTAÇÕES (base IQAr 24h):*
 $recomendacaoTxt
 
-📍 *Fonte Oficial:* Rede FioAres / Fiocruz / MMA / IEG-Ufopa
-🌐 *Painel 24h ao vivo:* https://airqualitystmufopa.pages.dev/
+📍 *Fonte:* Rede FioAres (Fiocruz / MMA / Ufopa) — dados preliminares sujeitos à validação técnica.
+🌐 *Painel 24h:* https://airqualitystmufopa.pages.dev/
 
 ---
-#Santarem #Tapajos #QualidadeDoAr #FioAres #Ufopa #MeioAmbiente #STM #SantarémPA #Fumaca
+#Santarem #Tapajos #QualidadeDoAr #FioAres #Ufopa #MeioAmbiente #STM #SantarémPA
 "@
 
 $finalTxt = Join-Path $ScriptDir "boletim_legenda_latest.txt"

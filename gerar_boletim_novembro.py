@@ -38,17 +38,17 @@ def get_portuguese_date(date_str):
     return f"{dt.day:02d} de {meses[dt.month - 1]} de {dt.year}"
 
 def get_conama_class(mp_val):
-    # Resolução CONAMA nº 506/2024 (Anexo II e Guia Técnico do MMA)
+    # Resolução CONAMA nº 506/2024 (Anexo II) & Guia Técnico MMA (2026) — aplicado apenas sobre médias de 24h (>=16h válidas)
     if mp_val <= 15:
         return {
             'status': 'BOA',
             'cor': '#0a6e3f',
             'bg': 'linear-gradient(135deg, #22c55e, #16a34a)',
             'term_level': 20,
-            'alerta_saude': 'Qualidade do ar considerada satisfatória, não apresentando risco à saúde da população (atende ao Padrão Final OMS).',
-            'rec1': 'Atividades ao ar livre liberadas',
+            'alerta_saude': 'Baixo risco à saúde para a maioria da população (compatível com o Padrão Final CONAMA 506/2024 e valor-guia diário OMS). Pessoas muito sensíveis devem observar eventuais sintomas.',
+            'rec1': 'Condições adequadas para atividades externas',
             'rec2': 'Manter hidratação regular',
-            'rec3': 'Ambientes ventilados normalmente'
+            'rec3': 'Observar sintomas em pessoas muito sensíveis'
         }
     elif mp_val <= 50:
         return {
@@ -56,10 +56,10 @@ def get_conama_class(mp_val):
             'cor': '#a86602',
             'bg': 'linear-gradient(135deg, #f59e0b, #d97706)',
             'term_level': 45,
-            'alerta_saude': 'Pessoas de grupos sensíveis (crianças, idosos e cardiopatas/asmáticos) podem apresentar tosse seca e cansaço. População geral não é afetada.',
+            'alerta_saude': 'Pessoas de grupos sensíveis (crianças, idosos e cardiopatas/asmáticos) podem apresentar tosse seca e cansaço. Maioria da população tende a não ser afetada.',
             'rec1': 'Grupos sensíveis: reduzir esforço físico',
             'rec2': 'Manter hidratação regular',
-            'rec3': 'Atividades normais para população geral'
+            'rec3': 'Observar desconforto em esforços prolongados'
         }
     elif mp_val <= 75:
         return {
@@ -67,10 +67,10 @@ def get_conama_class(mp_val):
             'cor': '#c2410c',
             'bg': 'linear-gradient(135deg, #f97316, #ea580c)',
             'term_level': 65,
-            'alerta_saude': 'Toda a população pode apresentar sintomas (ardência nos olhos, tosse e garganta seca). Efeitos mais graves em grupos sensíveis.',
-            'rec1': 'Evitar esforço prolongado ao ar livre',
+            'alerta_saude': 'Toda a população pode apresentar sintomas (ardência nos olhos, tosse e garganta seca). Efeitos mais intensos em grupos sensíveis.',
+            'rec1': 'Reduzir esforço intenso ou prolongado ao ar livre',
             'rec2': 'Reforçar hidratação frequente',
-            'rec3': 'Manter janelas e portas fechadas'
+            'rec3': 'Grupos sensíveis: preferir ambientes internos'
         }
     elif mp_val <= 125:
         return {
@@ -78,10 +78,10 @@ def get_conama_class(mp_val):
             'cor': '#b91c1c',
             'bg': 'linear-gradient(135deg, #ef4444, #dc2626)',
             'term_level': 85,
-            'alerta_saude': 'Toda a população pode apresentar agravamento de sintomas (falta de ar, chiado, fadiga extrema). Grupos sensíveis com sérios impactos.',
+            'alerta_saude': 'Toda a população pode apresentar agravamento de sintomas (falta de ar, chiado, fadiga acentuada). Grupos sensíveis com impactos mais severos.',
             'rec1': 'Evitar atividades físicas ao ar livre',
-            'rec2': 'Grupos sensíveis: permanecer em casa',
-            'rec3': 'Fechar janelas e usar máscara PFF2/N95'
+            'rec2': 'Grupos sensíveis: permanecer em local fechado',
+            'rec3': 'Considerar máscara PFF2/N95 em deslocamentos'
         }
     else:
         return {
@@ -89,10 +89,10 @@ def get_conama_class(mp_val):
             'cor': '#6b21a8',
             'bg': 'linear-gradient(135deg, #a855f7, #7e22ce)',
             'term_level': 100,
-            'alerta_saude': 'Emergência de saúde pública. Risco crítico de manifestações respiratórias e cardiovasculares agudas em toda a população.',
-            'rec1': 'Permanecer em ambientes fechados protegidos',
-            'rec2': 'Buscar atendimento médico imediato se faltar ar',
-            'rec3': 'Utilizar purificadores e vedar portas/janelas'
+            'alerta_saude': 'Risco elevado de manifestações respiratórias e cardiovasculares agudas em toda a população, especialmente em grupos sensíveis.',
+            'rec1': 'Evitar atividades ao ar livre',
+            'rec2': 'Buscar atendimento de saúde se faltar ar',
+            'rec3': 'Permanecer em ambiente interno protegido'
         }
 
 def build_svg_chart(hours_data):
@@ -125,14 +125,15 @@ def build_svg_chart(hours_data):
         grid_lines.append(f'<text x="{pad_left - 12}" y="{y + 6:.1f}" fill="#64748b" font-size="20" font-weight="700" text-anchor="end">{int(v)}</text>')
 
     legend_svg = f'''
-    <g transform="translate({pad_left + 100}, 8)">
-      <rect width="320" height="26" fill="#fef2f2" stroke="#ef4444" stroke-dasharray="5,3" stroke-width="1.5" rx="4" />
-      <text x="160" y="18" fill="#dc2626" font-size="16" font-weight="700" text-anchor="middle">Limite Recomendado OMS (15 µg/m³)</text>
+    <g transform="translate({pad_left + 70}, 8)">
+      <rect width="420" height="26" fill="#f1f5f9" stroke="#475569" stroke-width="1.2" rx="4" />
+      <text x="210" y="18" fill="#1e293b" font-size="14.5" font-weight="700" text-anchor="middle">Concentrações horárias (IQAr e OMS aplicam-se à média 24h)</text>
     </g>
     '''
 
-    oms_y = pad_top + plot_h - ((15.0 / max_scale) * plot_h)
-    oms_line = f'<line x1="{pad_left}" y1="{oms_y:.1f}" x2="{chart_w - pad_right}" y2="{oms_y:.1f}" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="6,4" />'
+    avg_v = sum(vals) / len(vals) if vals else 0.0
+    oms_y = pad_top + plot_h - ((avg_v / max_scale) * plot_h)
+    oms_line = f'<line x1="{pad_left}" y1="{oms_y:.1f}" x2="{chart_w - pad_right}" y2="{oms_y:.1f}" stroke="#334155" stroke-width="2" stroke-dasharray="6,4" />'
 
     n_bars = len(hours_data)
     bar_slot = plot_w / max(1, n_bars)
@@ -151,17 +152,15 @@ def build_svg_chart(hours_data):
         center_x = bx + (bar_width / 2)
 
         if v <= 15:
-            bar_color = '#22c55e'
-        elif v <= 25:
-            bar_color = '#eab308'
+            bar_color = '#0f766e'
+        elif v <= 35:
+            bar_color = '#0284c7'
         elif v <= 50:
-            bar_color = '#f97316'
+            bar_color = '#d97706'
         elif v <= 75:
-            bar_color = '#ea580c'
-        elif v <= 125:
-            bar_color = '#dc2626'
+            bar_color = '#c2410c'
         else:
-            bar_color = '#991b1b'
+            bar_color = '#7f1d1d'
 
         bars_svg.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_width:.1f}" height="{bh:.1f}" rx="5" fill="{bar_color}" />')
 

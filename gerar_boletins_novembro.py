@@ -152,15 +152,30 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
         pico_val = media_mp25
         pico_hora = "12"
 
-    horas_acima = int((valid_mp["MP25_ugm3"] > 15.0).sum())
-    total_horas = max(1, len(df_dia))
-    pct_acima = int(round((horas_acima / total_horas) * 100))
+    total_horas = len(valid_mp)
+    is_rep_24h = total_horas >= 16
+    if is_rep_24h:
+        oms_diaria_texto = "Acima OMS (>15 µg/m³)" if media_mp25 > 15.0 else "Atende OMS (≤15 µg/m³)"
+    else:
+        oms_diaria_texto = f"Parcial ({total_horas}h/24h <16h)"
 
-    iqar_min = int(df_dia["IQAr"].min()) if df_dia["IQAr"].notna().any() else 20
-    iqar_max = int(df_dia["IQAr"].max()) if df_dia["IQAr"].notna().any() else 50
-    iqar_med = int(round(df_dia["IQAr"].mean())) if df_dia["IQAr"].notna().any() else 35
+    # Calcula IQAr diário conforme Guia Técnico MMA 2026 (0–15 Boa; exige ≥16h válidas)
+    def _calc_iqar_mma2026(mp24):
+        c = round(mp24)
+        if c <= 15: return round((c / 15.0) * 40.0)
+        if c <= 50: return round(41.0 + ((c - 16.0) / 34.0) * 39.0)
+        if c <= 75: return round(81.0 + ((c - 51.0) / 24.0) * 39.0)
+        if c <= 125: return round(121.0 + ((c - 76.0) / 49.0) * 79.0)
+        if c <= 300: return round(201.0 + ((c - 126.0) / 174.0) * 199.0)
+        return min(500, round(400.0 + (c - 300.0)))
 
-    if iqar_med <= 40:
+    iqar_med = int(_calc_iqar_mma2026(media_mp25)) if is_rep_24h else 0
+    iqar_min = int(df_dia["IQAr"].min()) if df_dia["IQAr"].notna().any() else iqar_med
+    iqar_max = int(df_dia["IQAr"].max()) if df_dia["IQAr"].notna().any() else iqar_med
+
+    if not is_rep_24h:
+        status_text = "PARCIAL (<16h)"
+    elif iqar_med <= 40:
         status_text = "BOA"
     elif iqar_med <= 80:
         status_text = "MODERADA"
@@ -182,7 +197,7 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
         "media_mp25": f"{media_mp25:.1f}".replace(".", ","),
         "temp_max": f"{temp_max:.1f}".replace(".", ","),
         "pico_texto": f"{pico_val:.1f}".replace(".", ",") + f" µg/m³ às {pico_hora}:00h",
-        "horas_texto": f"{horas_acima}h / {total_horas}h ({pct_acima}%)",
+        "horas_texto": oms_diaria_texto,
         "iqar_min": iqar_min,
         "iqar_max": iqar_max,
         "iqar_med": iqar_med,
@@ -250,15 +265,15 @@ def build_chart_svg_diario(df_dia: pd.DataFrame, max_v: float) -> str:
         by = baseline_y - bar_h
 
         if v <= 15.0:
-            c = "#1fa357"
-        elif v <= 25.0:
-            c = "#f59e0b"
+            c = "#0f766e"
+        elif v <= 35.0:
+            c = "#0284c7"
         elif v <= 50.0:
-            c = "#ea580c"
-        elif v <= 80.0:
-            c = "#dc2626"
+            c = "#d97706"
+        elif v <= 75.0:
+            c = "#c2410c"
         else:
-            c = "#881337"
+            c = "#7f1d1d"
 
         elements.append(f'<rect x="{bx}" y="{by}" width="{bar_w}" height="{bar_h}" rx="5" fill="{c}" />')
 
@@ -325,15 +340,15 @@ def build_chart_svg_consolidado(df_acum: pd.DataFrame, num_dias: int) -> str:
         by = baseline_y - bar_h
 
         if v <= 15.0:
-            c = "#1fa357"
-        elif v <= 25.0:
-            c = "#f59e0b"
+            c = "#0f766e"
+        elif v <= 35.0:
+            c = "#0284c7"
         elif v <= 50.0:
-            c = "#ea580c"
-        elif v <= 80.0:
-            c = "#dc2626"
+            c = "#d97706"
+        elif v <= 75.0:
+            c = "#c2410c"
         else:
-            c = "#881337"
+            c = "#7f1d1d"
 
         elements.append(f'<rect x="{bx}" y="{by}" width="{bar_w}" height="{bar_h}" rx="3" fill="{c}" />')
 

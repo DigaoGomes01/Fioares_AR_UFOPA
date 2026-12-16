@@ -58,15 +58,15 @@ $mapping = @{
     'fioares-acre'     = '178585'
 }
 
-function Get-ConamaIqar([double]$mp) {
-    if ($mp -lt 0) { return 0 }
-    # Resolução CONAMA nº 506/2024 & Guia Técnico MMA 2026 (Seção 7.3.1, Equação 3, Quadro 17)
-    # Pré-arredondamento da concentração para inteiro mais próximo (par mais próximo em X,500)
-    $c = [Math]::Round($mp, [MidpointRounding]::ToEven)
-    # N1 - Boa: 0 a 25 µg/m³ -> IQAr 0 a 40 (CONAMA nº 506/2024)
-    if ($c -le 25.0) { return [int][Math]::Round(($c / 25.0) * 40.0, [MidpointRounding]::ToEven) }
-    # N2 - Moderada: >25 a 50 µg/m³ (26 a 50) -> IQAr 41 a 80
-    if ($c -le 50.0) { return [int][Math]::Round(41.0 + (($c - 26.0) / 24.0) * 39.0, [MidpointRounding]::ToEven) }
+function Get-ConamaIqar([double]$mp24h) {
+    if ($mp24h -lt 0) { return 0 }
+    # Resolução CONAMA nº 506/2024 (Anexo II) & Guia Técnico MMA 2026 (Seção 7.3.1, Equação 3, Quadro 17)
+    # Aplicar EXCLUSIVAMENTE sobre médias de 24h representativas (>= 16h válidas em janela de 24h)
+    $c = [Math]::Round($mp24h, [MidpointRounding]::ToEven)
+    # N1 - Boa: 0 a 15 µg/m³ -> IQAr 0 a 40 (CONAMA nº 506/2024 Anexo II / Guia MMA 2026)
+    if ($c -le 15.0) { return [int][Math]::Round(($c / 15.0) * 40.0, [MidpointRounding]::ToEven) }
+    # N2 - Moderada: >15 a 50 µg/m³ (16 a 50) -> IQAr 41 a 80
+    if ($c -le 50.0) { return [int][Math]::Round(41.0 + (($c - 16.0) / 34.0) * 39.0, [MidpointRounding]::ToEven) }
     # N3 - Ruim: >50 a 75 µg/m³ (51 a 75) -> IQAr 81 a 120
     if ($c -le 75.0) { return [int][Math]::Round(81.0 + (($c - 51.0) / 24.0) * 39.0, [MidpointRounding]::ToEven) }
     # N4 - Muito Ruim: >75 a 125 µg/m³ (76 a 125) -> IQAr 121 a 200
@@ -74,6 +74,37 @@ function Get-ConamaIqar([double]$mp) {
     # N5 - Péssima: >125 a 300 µg/m³ (126 a 300) -> IQAr 201 a 400
     if ($c -le 300.0) { return [int][Math]::Round(201.0 + (($c - 126.0) / 174.0) * 199.0, [MidpointRounding]::ToEven) }
     return [int][Math]::Min(500, [Math]::Round(400.0 + ($c - 300.0), [MidpointRounding]::ToEven))
+}
+
+function Apply-Rolling24hIqar($rows) {
+    # Calcula a média móvel real de 24h (janela t-23h..t) e aplica IQAr SOMENTE se >= 16h válidas (2/3)
+    $n = $rows.Count
+    if ($n -eq 0) { return @() }
+    $tsList = New-Object 'System.Collections.Generic.List[DateTime]'
+    foreach ($r in $rows) {
+        $hh = if ($r.h.Length -ge 5) { $r.h.Substring(0, 5) } else { "00:00" }
+        $tsList.Add([DateTime]::ParseExact("$($r.iso) $hh", "yyyy-MM-dd HH:mm", [System.Globalization.CultureInfo]::InvariantCulture))
+    }
+    $left = 0
+    $winSum = 0.0
+    for ($right = 0; $right -lt $n; $right++) {
+        $winSum += [double]$rows[$right].mp
+        while (($tsList[$right] - $tsList[$left]).TotalHours -gt 23.0001) {
+            $winSum -= [double]$rows[$left].mp
+            $left++
+        }
+        $cnt = $right - $left + 1
+        $avg24 = $winSum / $cnt
+        $rows[$right] | Add-Member -NotePropertyName 'n24' -NotePropertyValue $cnt -Force
+        if ($cnt -ge 16) {
+            $rows[$right] | Add-Member -NotePropertyName 'm24' -NotePropertyValue ([Math]::Round($avg24, 2)) -Force
+            $rows[$right].iq = Get-ConamaIqar $avg24
+        } else {
+            $rows[$right] | Add-Member -NotePropertyName 'm24' -NotePropertyValue $null -Force
+            $rows[$right].iq = $null
+        }
+    }
+    return $rows
 }
 
 # 2. Carrega cache de cache_dados.js (v3.0+) ou fallback de EMBEDDED_CACHE em index.html
@@ -115,7 +146,7 @@ foreach ($st in $resp) {
                 iso = "$($r.iso)"
                 d   = "$($r.d)"
                 h   = "$($r.h)"
-                iq  = [int]$r.iq
+                iq  = $null
                 mp  = [double]$r.mp
                 p   = [double]$r.p
                 t   = [double]$r.t
@@ -140,7 +171,7 @@ foreach ($st in $resp) {
                     iso = $iso
                     d   = $dFmt
                     h   = $hFmt
-                    iq  = 0
+                    iq  = $null
                     mp  = -1.0
                     p   = 0.0
                     t   = 0.0
@@ -151,8 +182,7 @@ foreach ($st in $resp) {
             $val = [double]("$($d.valor)" -replace ',', '.')
             if ($sigla -eq 'MP2,5') {
                 $rowDict[$key].mp = [Math]::Round($val, 2)
-                # Sempre calcula pela Resolução CONAMA nº 506/2024 para uniformidade
-                $rowDict[$key].iq = Get-ConamaIqar $val
+                # IQAr é calculado somente após ordenação temporal, sobre a média móvel de 24h (>= 16h válidas)
             } elseif ($sigla -eq 'PRESS') {
                 $rowDict[$key].p = [Math]::Round($val, 2)
             } elseif ($sigla -eq 'TEMP') {
@@ -165,10 +195,11 @@ foreach ($st in $resp) {
 
     $sortedRows = @()
     foreach ($k in ($rowDict.Keys | Sort-Object)) {
-        if ($rowDict[$k].mp -ge 0) {
+        if ($rowDict[$k].mp -ge 0 -and $rowDict[$k].mp -lt 2000) {
             $sortedRows += [PSCustomObject]$rowDict[$k]
         }
     }
+    $sortedRows = Apply-Rolling24hIqar $sortedRows
 
     $cacheObj.$stId = $sortedRows
     $lastR = $sortedRows | Select-Object -Last 1
@@ -205,8 +236,8 @@ $stationsMeta = @(
 $csvPt = New-Object System.Text.StringBuilder
 $csvEn = New-Object System.Text.StringBuilder
 
-[void]$csvPt.AppendLine("ID_FioAres;ID_MonitorAr;Estacao;Municipio;UF;Data;Hora;Data_ISO;IQAr;Classificacao;MP25_ugm3;Pressao_hPa;Temperatura_C;Umidade_pct")
-[void]$csvEn.AppendLine("Station_ID;MonitorAr_ID;Station_Name;City;State;Date;Hour;Date_ISO;AQI;Classification;PM25_ugm3;Pressure_hPa;Temperature_C;Humidity_pct")
+[void]$csvPt.AppendLine("ID_FioAres;ID_MonitorAr;Estacao;Municipio;UF;Data;Hora;Data_ISO;MP25_Horario_ugm3;MP25_Media24h_ugm3;Horas_Validas_24h;IQAr_24h;Classificacao_IQAr_24h;Pressao_hPa;Temperatura_C;Umidade_pct;Status_Dado")
+[void]$csvEn.AppendLine("Station_ID;MonitorAr_ID;Station_Name;City;State;Date;Hour;Date_ISO;PM25_Hourly_ugm3;PM25_Rolling24h_ugm3;Valid_Hours_24h;IQAr_24h;IQAr_24h_Classification;Pressure_hPa;Temperature_C;Humidity_pct;Data_Status")
 
 foreach ($st in $stationsMeta) {
     $rows = $cacheObj.($st.Id)
@@ -214,17 +245,24 @@ foreach ($st in $stationsMeta) {
     foreach ($r in $rows) {
         $dateParts = $r.iso.Split('-')
         $dateBr = if ($dateParts.Length -eq 3) { "$($dateParts[2])/$($dateParts[1])/$($dateParts[0])" } else { "$($r.d)" }
-        $iqVal = [double]$r.iq
+        $isRep = ($null -ne $r.iq -and $r.n24 -ge 16)
+        $m24Str = if ($isRep) { "$($r.m24)" } else { "" }
+        $iqStr = if ($isRep) { "$($r.iq)" } else { "" }
+        $n24Val = if ($null -ne $r.n24) { $r.n24 } else { 0 }
 
-        $classifPt = "Boa"
-        $classifEn = "Good"
-        if ($iqVal -gt 200) { $classifPt = "Péssima"; $classifEn = "Hazardous" }
-        elseif ($iqVal -gt 120) { $classifPt = "Muito Ruim"; $classifEn = "Very Poor" }
-        elseif ($iqVal -gt 80) { $classifPt = "Ruim"; $classifEn = "Poor" }
-        elseif ($iqVal -gt 40) { $classifPt = "Moderada"; $classifEn = "Moderate" }
+        $classifPt = "Insuficiente (<16h)"
+        $classifEn = "Insufficient (<16h)"
+        if ($isRep) {
+            $iqVal = [double]$r.iq
+            $classifPt = "Boa"; $classifEn = "Good"
+            if ($iqVal -gt 200) { $classifPt = "Péssima"; $classifEn = "Hazardous" }
+            elseif ($iqVal -gt 120) { $classifPt = "Muito Ruim"; $classifEn = "Very Poor" }
+            elseif ($iqVal -gt 80) { $classifPt = "Ruim"; $classifEn = "Poor" }
+            elseif ($iqVal -gt 40) { $classifPt = "Moderada"; $classifEn = "Moderate" }
+        }
 
-        [void]$csvPt.AppendLine("$($st.FioId);$($st.Id);`"$($st.Code)`";`"$($st.City)`";$($st.Uf);$dateBr;$($r.h);$($r.iso);$($r.iq);$classifPt;$($r.mp);$($r.p);$($r.t);$($r.u)")
-        [void]$csvEn.AppendLine("$($st.FioId);$($st.Id);`"$($st.Code)`";`"$($st.City)`";$($st.Uf);$($r.iso);$($r.h);$($r.iso);$($r.iq);$classifEn;$($r.mp);$($r.p);$($r.t);$($r.u)")
+        [void]$csvPt.AppendLine("$($st.FioId);$($st.Id);`"$($st.Code)`";`"$($st.City)`";$($st.Uf);$dateBr;$($r.h);$($r.iso);$($r.mp);$m24Str;$n24Val;$iqStr;$classifPt;$($r.p);$($r.t);$($r.u);`"Preliminar (sujeito a validacao)`"")
+        [void]$csvEn.AppendLine("$($st.FioId);$($st.Id);`"$($st.Code)`";`"$($st.City)`";$($st.Uf);$($r.iso);$($r.h);$($r.iso);$($r.mp);$m24Str;$n24Val;$iqStr;$classifEn;$($r.p);$($r.t);$($r.u);`"Preliminary (subject to validation)`"")
     }
 }
 
@@ -238,9 +276,12 @@ $utf8Bom = New-Object System.Text.UTF8Encoding($true)
 [System.IO.File]::WriteAllText((Join-Path $sitePubDir "data.csv"), $csvEn.ToString(), $utf8Bom)
 [System.IO.File]::WriteAllText((Join-Path $sitePubDir "fioares_amazon_air_quality_2026.csv"), $csvEn.ToString(), $utf8Bom)
 
-# 6. Atualiza site_publicado e gera ZIP
+# 6. Atualiza site_publicado, copia de painel e gera ZIP
 Write-Host "6. Atualizando site_publicado e zip para deploy..." -ForegroundColor Cyan
 Copy-Item $indexPath -Destination (Join-Path $sitePubDir "index.html") -Force
+if (Test-Path $painelPath) {
+    Copy-Item $indexPath -Destination $painelPath -Force
+}
 $workerPath = Join-Path $ScriptDir "_worker.js"
 if (Test-Path $workerPath) {
     Copy-Item $workerPath -Destination (Join-Path $sitePubDir "_worker.js") -Force

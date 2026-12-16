@@ -177,44 +177,80 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
     # Umidade mínima
     min_ur_str = f"{valid_ur['Umidade_pct'].min():.0f}" if not valid_ur.empty else "40"
 
-    # 3. IQAr mínimo, máximo e média arredondada
+    # 3. IQAr diário conforme CONAMA 506/2024 & Guia Técnico MMA 2026 (0–15 Boa; exige ≥16h válidas)
+    total_horas = len(valid_mp)
+    is_rep_24h = total_horas >= 16
+    c_int = round(media_mp25_val)
+    if c_int <= 15: iqar_daily = round((c_int / 15.0) * 40.0)
+    elif c_int <= 50: iqar_daily = round(41.0 + ((c_int - 16.0) / 34.0) * 39.0)
+    elif c_int <= 75: iqar_daily = round(81.0 + ((c_int - 51.0) / 24.0) * 39.0)
+    elif c_int <= 125: iqar_daily = round(121.0 + ((c_int - 76.0) / 49.0) * 79.0)
+    elif c_int <= 300: iqar_daily = round(201.0 + ((c_int - 126.0) / 174.0) * 199.0)
+    else: iqar_daily = min(500, round(400.0 + (c_int - 300.0)))
+
+    iqar_medio = int(iqar_daily) if is_rep_24h else 0
     if not valid_iqar.empty:
         iqar_min = int(round(valid_iqar["IQAr"].min()))
         iqar_max = int(round(valid_iqar["IQAr"].max()))
-        iqar_medio = int(round(valid_iqar["IQAr"].mean()))
     else:
-        iqar_min = 0
-        iqar_max = 0
-        iqar_medio = 0
+        iqar_min = iqar_medio
+        iqar_max = iqar_medio
 
-    # 4. Status Geral: BOA (<= 40), MODERADA (41-80), RUIM (> 80)
-    if iqar_medio <= 40:
+    # 4. Status Geral (IQAr 24h — desvinculado de episódios críticos CONAMA 518/2026 e sem falsa segurança)
+    if not is_rep_24h:
+        status = "PARCIAL (<16h)"
+        cor_nome = "Cinza"
+        cor_hex = "#475569"
+        descricao_saude = "Amostragem inferior a 16h válidas no dia (sem representatividade temporal de 24h para classificação do IQAr)."
+        rec1 = "Acompanhar medições horárias recentes"
+        rec2 = "Manter hidratação regular"
+        rec3 = "Acompanhar boletins dos órgãos ambientais"
+        term_level = 15
+    elif iqar_medio <= 40:
         status = "BOA"
         cor_nome = "Verde"
         cor_hex = "#16a34a"
-        descricao_saude = "Qualidade do ar considerada satisfatória, não apresentando risco à saúde da população."
-        rec1 = "Atividades ao ar livre liberadas"
+        descricao_saude = "Baixo risco à saúde para a maioria da população (compatível com o Padrão Final CONAMA 506/2024 e diretriz diária OMS). Pessoas muito sensíveis devem observar sintomas."
+        rec1 = "Condições adequadas para atividades ao ar livre"
         rec2 = "Manter hidratação regular"
-        rec3 = "Ambientes ventilados normalmente"
+        rec3 = "Observar sintomas em pessoas muito sensíveis"
         term_level = 22
     elif iqar_medio <= 80:
         status = "MODERADA"
-        cor_nome = "Âmbar / Laranja"
+        cor_nome = "Âmbar"
         cor_hex = "#f59e0b"
-        descricao_saude = "Pessoas de grupos sensíveis (crianças, idosos e cardiopatas) podem apresentar sintomas como tosse seca e cansaço."
-        rec1 = "Evitar esforço físico prolongado ao ar livre"
+        descricao_saude = "Pessoas de grupos sensíveis (crianças, idosos e cardiopatas) podem apresentar sintomas leves como tosse seca e cansaço."
+        rec1 = "Grupos sensíveis: reduzir esforço físico prolongado"
         rec2 = "Manter-se bem hidratado ao longo do dia"
-        rec3 = "Manter ambientes limpos e arejados"
+        rec3 = "Observar eventual desconforto em exercícios longos"
         term_level = 50
-    else:
+    elif iqar_medio <= 120:
         status = "RUIM"
+        cor_nome = "Laranja"
+        cor_hex = "#c2410c"
+        descricao_saude = "Toda a população pode apresentar sintomas como tosse, ardência nos olhos e garganta seca, com efeitos mais intensos em grupos sensíveis."
+        rec1 = "Reduzir esforço físico intenso ao ar livre"
+        rec2 = "Reforçar hidratação constante"
+        rec3 = "Grupos sensíveis: preferir ambientes internos"
+        term_level = 70
+    elif iqar_medio <= 200:
+        status = "MUITO RUIM"
         cor_nome = "Vermelho"
-        cor_hex = "#dc2626"
-        descricao_saude = "Toda a população pode apresentar sintomas como tosse, ardência nos olhos e garganta seca. Riscos elevados para pessoas sensíveis."
+        cor_hex = "#b91c1c"
+        descricao_saude = "Agravamento de sintomas respiratórios em toda a população, com impactos mais severos em grupos sensíveis."
         rec1 = "Evitar atividades físicas ao ar livre"
-        rec2 = "Reforçar a hidratação e usar máscaras de proteção"
-        rec3 = "Manter portas e janelas fechadas nos picos de fumaça"
-        term_level = 75
+        rec2 = "Considerar máscara PFF2/N95 em deslocamentos"
+        rec3 = "Manter janelas fechadas nos picos de fumaça"
+        term_level = 85
+    else:
+        status = "PÉSSIMA"
+        cor_nome = "Roxo"
+        cor_hex = "#6b21a8"
+        descricao_saude = "Risco elevado de agravos respiratórios e cardiovasculares agudos em toda a população, especialmente em grupos sensíveis."
+        rec1 = "Evitar atividades ao ar livre"
+        rec2 = "Permanecer em ambiente interno protegido"
+        rec3 = "Procurar atendimento de saúde em caso de falta de ar"
+        term_level = 98
 
     # 5. Pico de MP2,5 e horário exato (HH:00h)
     idx_pico = valid_mp["MP25_ugm3"].idxmax()
