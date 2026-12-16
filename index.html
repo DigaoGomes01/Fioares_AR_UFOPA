@@ -2334,21 +2334,21 @@
         <canvas id="hourlyChart"></canvas>
       </div>
       <div class="legend-pills">
-        <span class="legend-pill"><span class="dot" style="background:#0f766e"></span> ≤ 15 µg/m³ (concentração horária baixa)</span>
-        <span class="legend-pill"><span class="dot" style="background:#0284c7"></span> 15,1 a 35 µg/m³ (concentração horária moderada)</span>
-        <span class="legend-pill"><span class="dot" style="background:#d97706"></span> 35,1 a 50 µg/m³ (concentração horária elevada)</span>
-        <span class="legend-pill"><span class="dot" style="background:#c2410c"></span> 50,1 a 75 µg/m³ (concentração horária alta)</span>
-        <span class="legend-pill"><span class="dot" style="background:#7f1d1d"></span> &gt; 75 µg/m³ (concentração horária muito alta)</span>
+        <span class="legend-pill"><span class="dot" style="background:#0a6e3f"></span> 0 a 15 µg/m³ (ref. N1 — Boa)</span>
+        <span class="legend-pill"><span class="dot" style="background:#a86602"></span> 15,1 a 50 µg/m³ (ref. N2 — Moderada)</span>
+        <span class="legend-pill"><span class="dot" style="background:#c2410c"></span> 50,1 a 75 µg/m³ (ref. N3 — Ruim)</span>
+        <span class="legend-pill"><span class="dot" style="background:#b91c1c"></span> 75,1 a 125 µg/m³ (ref. N4 — Muito Ruim)</span>
+        <span class="legend-pill"><span class="dot" style="background:#6b21a8"></span> Acima de 125 µg/m³ (ref. N5 — Péssima)</span>
       </div>
       <p id="hourlyScaleNote" style="font-size:0.76rem; color:var(--muted); margin-top:8px;">
-        ℹ️ Escala visual descritiva aplicada a <strong>concentrações horárias</strong> de MP<sub>2,5</sub>. As categorias oficiais do IQAr (CONAMA nº 506/2024), o valor-guia diário da OMS (15 µg/m³) e os valores referenciais de episódios críticos (CONAMA nº 518/2026) aplicam-se exclusivamente a <strong>médias de 24 horas representativas (≥ 16h válidas)</strong>.
+        ℹ️ As cores seguem as faixas de referência do IQAr (CONAMA nº 506/2024 &amp; Guia Técnico MMA 2026) para leitura visual rápida das <strong>concentrações horárias</strong> de MP<sub>2,5</sub>. As categorias oficiais do IQAr, o valor-guia diário da OMS (15 µg/m³) e os valores referenciais de episódios críticos (CONAMA nº 518/2026) aplicam-se exclusivamente a <strong>médias de 24 horas representativas (≥ 16h válidas)</strong>.
       </p>
     </section>
 
     <!-- MAPA DE CALOR HORA A HORA -->
     <section class="card" style="margin-bottom: 24px;">
       <div class="section-title" id="heatmapTitle">🟦 Quadro Geral de Concentrações Horárias de MP<sub>2,5</sub> (µg/m³)</div>
-      <div class="section-sub" id="heatmapSub">Distribuição horária das medições de MP<sub>2,5</sub> na estação selecionada (escala descritiva horária; não equivale às faixas de IQAr de 24h):</div>
+      <div class="section-sub" id="heatmapSub">Distribuição horária das medições de MP<sub>2,5</sub> na estação selecionada (cores de referência do IQAr; classificação oficial aplica-se à média de 24h):</div>
       <div class="heatmap-wrap">
         <table class="heatmap-table" id="heatmapTable"></table>
       </div>
@@ -2799,14 +2799,14 @@ const I18N = {
     dayCardMaxT: 'Temp Máx:',
     hourlyBarMp: 'Concentração Horária de MP2,5 (µg/m³)',
     hourlyYAxis: 'Concentração Horária de MP2,5 (µg/m³)',
-    legendPill1: '≤ 15 µg/m³ (concentração horária baixa)',
-    legendPill2: '15,1 a 35 µg/m³ (concentração horária moderada)',
-    legendPill3: '35,1 a 50 µg/m³ (concentração horária elevada)',
-    legendPill4: '50,1 a 75 µg/m³ (concentração horária alta)',
-    legendPill5: '> 75 µg/m³ (concentração horária muito alta)',
-    hourlyScaleNote: 'ℹ️ Escala visual descritiva aplicada a <strong>concentrações horárias</strong> de MP<sub>2,5</sub>. As categorias oficiais do IQAr (CONAMA nº 506/2024), o valor-guia diário da OMS (15 µg/m³) e os valores referenciais de episódios críticos (CONAMA nº 518/2026) aplicam-se exclusivamente a <strong>médias de 24 horas representativas (≥ 16h válidas)</strong>.',
+    legendPill1: '0 a 15 µg/m³ (ref. N1 — Boa)',
+    legendPill2: '15,1 a 50 µg/m³ (ref. N2 — Moderada)',
+    legendPill3: '50,1 a 75 µg/m³ (ref. N3 — Ruim)',
+    legendPill4: '75,1 a 125 µg/m³ (ref. N4 — Muito Ruim)',
+    legendPill5: 'Acima de 125 µg/m³ (ref. N5 — Péssima)',
+    hourlyScaleNote: 'ℹ️ As cores seguem as faixas de referência do IQAr (CONAMA nº 506/2024 &amp; Guia Técnico MMA 2026) para leitura visual rápida das <strong>concentrações horárias</strong> de MP<sub>2,5</sub>. As categorias oficiais do IQAr, o valor-guia diário da OMS (15 µg/m³) e os valores referenciais de episódios críticos (CONAMA nº 518/2026) aplicam-se exclusivamente a <strong>médias de 24 horas representativas (≥ 16h válidas)</strong>.',
     heatmapTitle: '🟦 Quadro Geral de Concentrações Horárias de MP<sub>2,5</sub> (µg/m³)',
-    heatmapSub: 'Distribuição horária das medições de MP<sub>2,5</sub> na estação selecionada (escala descritiva horária; não equivale às faixas de IQAr de 24h):',
+    heatmapSub: 'Distribuição horária das medições de MP<sub>2,5</sub> na estação selecionada (cores de referência do IQAr; classificação oficial aplica-se à média de 24h):',
     heatmapDayCol: 'Dia',
     weatherTitle: '🌡️ Temperatura vs. Umidade Relativa do Ar',
     weatherSub: 'Comportamento meteorológico registrado pelo sensor da estação selecionada:',
@@ -2943,14 +2943,14 @@ const I18N = {
     dayCardMaxT: 'Max Temp:',
     hourlyBarMp: 'Hourly PM2.5 Concentration (µg/m³)',
     hourlyYAxis: 'Hourly PM2.5 Concentration (µg/m³)',
-    legendPill1: '≤ 15 µg/m³ (low hourly concentration)',
-    legendPill2: '15.1 to 35 µg/m³ (moderate hourly concentration)',
-    legendPill3: '35.1 to 50 µg/m³ (elevated hourly concentration)',
-    legendPill4: '50.1 to 75 µg/m³ (high hourly concentration)',
-    legendPill5: '> 75 µg/m³ (very high hourly concentration)',
-    hourlyScaleNote: 'ℹ️ Descriptive visual scale applied to <strong>hourly</strong> PM<sub>2.5</sub> concentrations. Official IQAr categories (CONAMA 506/2024), the WHO daily guideline (15 µg/m³), and critical episode reference thresholds (CONAMA 518/2026) apply exclusively to <strong>representative 24-hour averages (≥16 valid hours)</strong>.',
+    legendPill1: '0 to 15 µg/m³ (ref. N1 — Good)',
+    legendPill2: '15.1 to 50 µg/m³ (ref. N2 — Moderate)',
+    legendPill3: '50.1 to 75 µg/m³ (ref. N3 — Poor)',
+    legendPill4: '75.1 to 125 µg/m³ (ref. N4 — Very Poor)',
+    legendPill5: 'Above 125 µg/m³ (ref. N5 — Extremely Poor)',
+    hourlyScaleNote: 'ℹ️ Colors follow the IQAr reference bands (CONAMA 506/2024 &amp; MMA Guide 2026) for quick visual reading of <strong>hourly</strong> PM<sub>2.5</sub> concentrations. Official IQAr categories, the WHO daily guideline (15 µg/m³), and critical episode thresholds (CONAMA 518/2026) apply exclusively to <strong>representative 24-hour averages (≥16 valid hours)</strong>.',
     heatmapTitle: '🟦 Hourly PM<sub>2.5</sub> Concentration Matrix (µg/m³)',
-    heatmapSub: 'Hourly distribution of PM<sub>2.5</sub> measurements at the selected station (descriptive hourly scale; not equivalent to 24h IQAr bands):',
+    heatmapSub: 'Hourly distribution of PM<sub>2.5</sub> measurements at the selected station (IQAr reference colors; official classification applies to 24h averages):',
     heatmapDayCol: 'Day',
     weatherTitle: '🌡️ Temperature vs. Relative Humidity',
     weatherSub: 'Meteorological patterns recorded by the station sensor:',
@@ -3125,14 +3125,14 @@ function applyLanguage() {
   const guideSub = document.getElementById('guideSub');
   if (guideSub) guideSub.innerHTML = t.guideSub;
 
-  // Legend pills (escala descritiva horária de MP2,5 — desvinculada do IQAr e da CONAMA 518)
+  // Legend pills (cores da régua oficial do IQAr CONAMA 506/2024 & Guia MMA 2026; nota metodológica 24h preservada)
   const pills = document.querySelectorAll('.legend-pills .legend-pill');
   if (pills && pills.length >= 5) {
-    pills[0].innerHTML = '<span class="dot" style="background:#0f766e"></span> ' + t.legendPill1;
-    pills[1].innerHTML = '<span class="dot" style="background:#0284c7"></span> ' + t.legendPill2;
-    pills[2].innerHTML = '<span class="dot" style="background:#d97706"></span> ' + t.legendPill3;
-    pills[3].innerHTML = '<span class="dot" style="background:#c2410c"></span> ' + t.legendPill4;
-    pills[4].innerHTML = '<span class="dot" style="background:#7f1d1d"></span> ' + t.legendPill5;
+    pills[0].innerHTML = '<span class="dot" style="background:#0a6e3f"></span> ' + t.legendPill1;
+    pills[1].innerHTML = '<span class="dot" style="background:#a86602"></span> ' + t.legendPill2;
+    pills[2].innerHTML = '<span class="dot" style="background:#c2410c"></span> ' + t.legendPill3;
+    pills[3].innerHTML = '<span class="dot" style="background:#b91c1c"></span> ' + t.legendPill4;
+    pills[4].innerHTML = '<span class="dot" style="background:#6b21a8"></span> ' + t.legendPill5;
   }
   const hourlyScaleNote = document.getElementById('hourlyScaleNote');
   if (hourlyScaleNote && t.hourlyScaleNote) hourlyScaleNote.innerHTML = t.hourlyScaleNote;
@@ -3638,21 +3638,22 @@ function computeDailyRepresentativeStats(rows) {
   return { days, representativeDays, partialDays, daysAboveWho15, minDailyIq, maxDailyIq, maxRepDailyMp };
 }
 
-// Escala visual descritiva para concentrações HORÁRIAS de MP2,5 (não corresponde às faixas oficiais de IQAr de 24h)
+// Cores das faixas de referência do IQAr (CONAMA nº 506/2024 & Guia MMA 2026: Verde, Amarelo, Laranja, Vermelho, Roxo)
+// Nota: aplicadas para leitura visual rápida das séries horárias; a classificação oficial do IQAr aplica-se à média de 24h (≥ 16h)
 function getHourlyDescriptiveColor(mp) {
-  if (mp > 75) return '#7f1d1d';
+  if (mp > 125) return '#6b21a8';
+  if (mp > 75) return '#b91c1c';
   if (mp > 50) return '#c2410c';
-  if (mp > 35) return '#d97706';
-  if (mp > 15) return '#0284c7';
-  return '#0f766e';
+  if (mp > 15) return '#a86602';
+  return '#0a6e3f';
 }
 
 function getHourlyHeatmapStyle(mp) {
+  if (mp > 125) return { bg: '#e9d5ff', fg: '#581c87' };
   if (mp > 75) return { bg: '#fecaca', fg: '#7f1d1d' };
   if (mp > 50) return { bg: '#fed7aa', fg: '#7c2d12' };
-  if (mp > 35) return { bg: '#fef08a', fg: '#713f12' };
-  if (mp > 15) return { bg: '#bae6fd', fg: '#0c4a6e' };
-  return { bg: '#ccfbf1', fg: '#115e59' };
+  if (mp > 15) return { bg: '#fde68a', fg: '#78350f' };
+  return { bg: '#a7f3d0', fg: '#064e3b' };
 }
 
 // =============================================================================
@@ -5387,13 +5388,14 @@ function getConamaBandFromMp(mp24h) {
   return         { idx: 4, level: 'N5', name: 'PÉSSIMA',    short: 'Péssima',    color: '#94005f', textColor: '#ffffff' };
 }
 
-// Faixas descritivas para concentrações HORÁRIAS no Story (não correspondem às categorias oficiais do IQAr de 24h)
+// Cores da régua oficial do IQAr (CONAMA nº 506/2024 & Guia MMA 2026) para leitura visual das barras horárias no Story
+// (Nota metodológica mantida: classificação oficial do IQAr aplica-se à média de 24h representativa ≥ 16h)
 function getHourlyStoryBand(mp) {
-  if (mp <= 15) return { idx: 0, label: '≤ 15 µg/m³',     color: '#0f766e' };
-  if (mp <= 35) return { idx: 1, label: '15,1–35 µg/m³',  color: '#0284c7' };
-  if (mp <= 50) return { idx: 2, label: '35,1–50 µg/m³',  color: '#d97706' };
-  if (mp <= 75) return { idx: 3, label: '50,1–75 µg/m³',  color: '#c2410c' };
-  return         { idx: 4, label: '> 75 µg/m³',           color: '#7f1d1d' };
+  if (mp <= 15)  return { idx: 0, label: '0–15 µg/m³',     color: '#4ea62c' };
+  if (mp <= 50)  return { idx: 1, label: '15,1–50 µg/m³',  color: '#f7d300' };
+  if (mp <= 75)  return { idx: 2, label: '50,1–75 µg/m³',  color: '#ec8824' };
+  if (mp <= 125) return { idx: 3, label: '75,1–125 µg/m³', color: '#ca0812' };
+  return         { idx: 4, label: '> 125 µg/m³',           color: '#94005f' };
 }
 
 function getConamaBandFromIqar(iq) {
@@ -5886,8 +5888,8 @@ function drawBroadcastStory(bgImg) {
   const cBottom = cTop + cHeight;
 
   let yMax = 100;
-  let yTicks = [0, 15, 35, 50, 75, 100];
-  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 35, 50, 75, 125, 200, yMax]; }
+  let yTicks = [0, 15, 50, 75, 100];
+  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 50, 75, 125, 200, yMax]; }
   else if (peakMp > 100) { yMax = Math.ceil(peakMp / 25) * 25; yTicks = [0, 25, 50, 75, 100, yMax]; }
   const valToY = v => cBottom - (Math.min(v, yMax) / yMax) * cHeight;
 
@@ -5978,18 +5980,23 @@ function drawBroadcastStory(bgImg) {
     ctx.textAlign = 'left';
   }
 
-  // Legenda descritiva da escala horária de MP2,5 (sem aplicar categorias oficiais de IQAr a registros horários)
+  // Legenda com as 5 cores da régua do IQAr (CONAMA 506/2024 & Guia MMA 2026) — nota metodológica 24h preservada
   const legendItems = [
-    { label: 'Baixa',      range: '≤ 15 µg/m³',      color: '#0f766e', x: rx + 22,  y: ry + 598 },
-    { label: 'Moderada',   range: '15,1–35 µg/m³',   color: '#0284c7', x: rx + 198, y: ry + 598 },
-    { label: 'Elevada',    range: '35,1–50 µg/m³',   color: '#d97706', x: rx + 402, y: ry + 598 },
-    { label: 'Alta',       range: '50,1–75 µg/m³',   color: '#c2410c', x: rx + 22,  y: ry + 654 },
-    { label: 'Muito alta', range: '> 75 µg/m³',      color: '#7f1d1d', x: rx + 214, y: ry + 654 }
+    { label: 'Boa (N1)*',        range: '0–15 µg/m³',     color: '#4ea62c', x: rx + 22,  y: ry + 598 },
+    { label: 'Moderada (N2)*',   range: '15,1–50 µg/m³',  color: '#f7d300', x: rx + 198, y: ry + 598 },
+    { label: 'Ruim (N3)*',       range: '50,1–75 µg/m³',  color: '#ec8824', x: rx + 402, y: ry + 598 },
+    { label: 'Muito Ruim (N4)*', range: '75,1–125 µg/m³', color: '#ca0812', x: rx + 22,  y: ry + 654 },
+    { label: 'Péssima (N5)*',    range: '> 125 µg/m³',    color: '#94005f', x: rx + 214, y: ry + 654 }
   ];
   legendItems.forEach(it => {
     drawRoundedRect(ctx, it.x, it.y + 2, 24, 24, 6);
     ctx.fillStyle = it.color;
     ctx.fill();
+    if (it.color === '#f7d300') {
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.24)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#0f172a';
     ctx.font = '800 14.5px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText(it.label, it.x + 32, it.y + 13);
@@ -6007,10 +6014,10 @@ function drawBroadcastStory(bgImg) {
   ctx.fillStyle = '#334155';
   ctx.font = '700 12px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Escala horária · IQAr = média 24h', rx + 392 + 111, ry + 676, 212);
+  ctx.fillText('*Ref. visual · IQAr oficial = 24h', rx + 392 + 111, ry + 676, 212);
   ctx.textAlign = 'left';
 
-  // 6. BOTTOM LEFT CARD — DISTRIBUIÇÃO HORÁRIA DE MP2,5 (DONUT DESCRITIVO)
+  // 6. BOTTOM LEFT CARD — DISTRIBUIÇÃO HORÁRIA DE MP2,5 (DONUT)
   const blx = 28, bly = 1486, blw = 500, blh = 318;
   drawWhiteCardWithGreenHeader(blx, bly, blw, blh, 74);
   drawIconBars(ctx, blx + 18, bly + 18, 36, '#86efac');
@@ -6019,11 +6026,11 @@ function drawBroadcastStory(bgImg) {
   ctx.fillText('DISTRIBUIÇÃO HORÁRIA DE MP₂,₅', blx + 66, bly + 36, blw - 82);
   ctx.fillStyle = '#dcfce7';
   ctx.font = '600 15.5px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`(${totalH} horas · faixas horárias descritivas)`, blx + 66, bly + 60, blw - 82);
+  ctx.fillText(`(${totalH} horas · faixas horárias de MP₂,₅)`, blx + 66, bly + 60, blw - 82);
 
   const dCx = blx + 112, dCy = bly + 196, dR = 72;
-  const bandColors = ['#0f766e', '#0284c7', '#d97706', '#c2410c', '#7f1d1d'];
-  const bandNames  = ['≤ 15 µg/m³', '15,1–35 µg/m³', '35,1–50 µg/m³', '50,1–75 µg/m³', '> 75 µg/m³'];
+  const bandColors = ['#4ea62c', '#f7d300', '#ec8824', '#ca0812', '#94005f'];
+  const bandNames  = ['0–15 µg/m³', '15,1–50 µg/m³', '50,1–75 µg/m³', '75,1–125 µg/m³', '> 125 µg/m³'];
 
   if (totalH > 0) {
     let startAngle = -Math.PI / 2;
@@ -6060,6 +6067,11 @@ function drawBroadcastStory(bgImg) {
     drawRoundedRect(ctx, blx + 216, ryItem - 18, 22, 22, 6);
     ctx.fillStyle = bandColors[idx];
     ctx.fill();
+    if (bandColors[idx] === '#f7d300') {
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.24)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#0f172a';
     ctx.font = '700 17.5px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText(`${name}: ${pct}% (${cnt}h)`, blx + 246, ryItem + 1, blw - 260);

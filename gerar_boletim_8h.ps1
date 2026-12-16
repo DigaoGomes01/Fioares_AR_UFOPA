@@ -199,16 +199,16 @@ for ($i = 0; $i -lt $totalBarras; $i++) {
     $by = [Math]::Round($baseY - $barH, 1)
     $centerX = [Math]::Round($bx + ($barW / 2), 1)
 
-    $barCor = if ($v -gt 75) {
-        "#7f1d1d"
+    $barCor = if ($v -gt 125) {
+        "#7c3aed"
+    } elseif ($v -gt 75) {
+        "#dc2626"
     } elseif ($v -gt 50) {
-        "#c2410c"
-    } elseif ($v -gt 35) {
-        "#d97706"
+        "#ea580c"
     } elseif ($v -gt 15) {
-        "#0284c7"
+        "#eab308"
     } else {
-        "#0f766e"
+        "#22c55e"
     }
 
     $barsSvg += "<rect x='$bx' y='$by' width='$barW' height='$barH' rx='3' fill='$barCor'/>`n"
@@ -222,7 +222,7 @@ for ($i = 0; $i -lt $totalBarras; $i++) {
 
 $chartSvg = @"
 <svg width="$chartWidth" height="$chartHeight" viewBox="0 0 $chartWidth $chartHeight" xmlns="http://www.w3.org/2000/svg">
-  <text x="65" y="24" fill="#cbd5e1" font-size="16" font-weight="700">Concentra&#231;&#245;es Hor&#225;rias de MP2,5 (escala descritiva hor&#225;ria)</text>
+  <text x="65" y="24" fill="#cbd5e1" font-size="16" font-weight="700">Concentra&#231;&#245;es Hor&#225;rias de MP2,5 (cores ref. IQAr)</text>
   <text x="$($chartWidth - 30)" y="24" fill="#94a3b8" font-size="14" font-weight="600" text-anchor="end">IQAr e OMS aplicam-se &#224; m&#233;dia de 24h</text>
 
   <g transform="translate(24, 145) rotate(-90)">

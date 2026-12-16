@@ -429,12 +429,11 @@ def build_svg_chart(hours_data):
         by = pad_top + plot_h - bh
         center_x = bx + (bar_width / 2)
 
-        if v <= 15: bar_color = "#22c55e"
-        elif v <= 25: bar_color = "#eab308"
-        elif v <= 50: bar_color = "#f97316"
+        if v <= 15: bar_color = "#16a34a"
+        elif v <= 50: bar_color = "#eab308"
         elif v <= 75: bar_color = "#ea580c"
         elif v <= 125: bar_color = "#dc2626"
-        else: bar_color = "#991b1b"
+        else: bar_color = "#7c3aed"
 
         bars_svg.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_width:.1f}" height="{bh:.1f}" rx="5" fill="{bar_color}" />')
 

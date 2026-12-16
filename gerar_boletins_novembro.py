@@ -125,20 +125,167 @@ def obter_dados_santarem() -> pd.DataFrame:
         elif "data" in df.columns:
             df["Data_ISO"] = df["data"]
 
+    mp_col_chosen = None
+    iq_col_chosen = None
     for col in df.columns:
         c_low = col.lower()
-        if "mp25" in c_low or "pm25" in c_low:
-            df["MP25_ugm3"] = pd.to_numeric(df[col].astype(str).str.replace(",", "."), errors="coerce")
+        if c_low in ("mp25_horario_ugm3", "pm25_hourly_ugm3", "mp25_ugm3", "pm25_ugm3"):
+            if mp_col_chosen is None or "horario" in c_low or "hourly" in c_low:
+                mp_col_chosen = col
         elif "temp" in c_low:
             df["Temperatura_C"] = pd.to_numeric(df[col].astype(str).str.replace(",", "."), errors="coerce")
-        elif "iqar" in c_low:
-            df["IQAr"] = pd.to_numeric(df[col].astype(str).str.replace(",", "."), errors="coerce")
+        elif c_low in ("iqar_24h", "iqar", "aqi"):
+            if iq_col_chosen is None or "24h" in c_low:
+                iq_col_chosen = col
+
+    if mp_col_chosen:
+        df["MP25_ugm3"] = pd.to_numeric(df[mp_col_chosen].astype(str).str.replace(",", "."), errors="coerce")
+        # Filtra códigos de erro/sentinela de sensor (ex.: 88888, 99999)
+        df.loc[(df["MP25_ugm3"] < 0) | (df["MP25_ugm3"] >= 2000), "MP25_ugm3"] = np.nan
+    if iq_col_chosen:
+        df["IQAr"] = pd.to_numeric(df[iq_col_chosen].astype(str).str.replace(",", "."), errors="coerce")
+    elif "IQAr" not in df.columns:
+        df["IQAr"] = np.nan
 
     df["Data_ISO"] = df["Data_ISO"].astype(str).str.slice(0, 10)
     return df
 
+def calc_iqar_mma2026(mp24: float) -> int:
+    """Cálculo oficial do IQAr — CONAMA nº 506/2024 (Anexo II) & Guia Técnico MMA (2026) — N1 Boa: 0–15 µg/m³."""
+    c = round(float(mp24))  # half-to-even (ABNT NBR 5891)
+    if c <= 15: return int(round((c / 15.0) * 40.0))
+    if c <= 50: return int(round(41.0 + ((c - 16.0) / 34.0) * 39.0))
+    if c <= 75: return int(round(81.0 + ((c - 51.0) / 24.0) * 39.0))
+    if c <= 125: return int(round(121.0 + ((c - 76.0) / 49.0) * 79.0))
+    if c <= 300: return int(round(201.0 + ((c - 126.0) / 174.0) * 199.0))
+    return int(min(500, round(400.0 + (c - 300.0))))
+
+def get_iqar_meta(iqar_val, is_rep=True) -> dict:
+    """Retorna nível, cor oficial CONAMA 506/2024 e 3 recomendações dinâmicas (desvinculadas da CONAMA 518/2026)."""
+    if not is_rep or iqar_val is None:
+        return {
+            "level": "S/D",
+            "status": "PARCIAL (<16h)",
+            "bg_top": "linear-gradient(180deg, #64748b 0%, #475569 100%)",
+            "bg_bottom": "#e2e8f0",
+            "sphere_grad": "radial-gradient(circle at 35% 35%, #cbd5e1 0%, #64748b 55%, #334155 100%)",
+            "iqar_text_color": "#1e293b",
+            "therm_color": "#64748b",
+            "bulb_dark": "#334155",
+            "rec1": "Acompanhar medições horárias locais",
+            "rec2": "Manter-se bem hidratado",
+            "rec3": "Acompanhar órgãos ambientais"
+        }
+    if iqar_val <= 40:
+        return {
+            "level": "N1",
+            "status": "BOA",
+            "bg_top": "linear-gradient(180deg, #1fa357 0%, #15803d 100%)",
+            "bg_bottom": "#a7f3d0",
+            "sphere_grad": "radial-gradient(circle at 35% 35%, #86efac 0%, #16a34a 55%, #14532d 100%)",
+            "iqar_text_color": "#064e3b",
+            "therm_color": "#16a34a",
+            "bulb_dark": "#064e3b",
+            "rec1": "Atividades externas adequadas (atentar ao calor)",
+            "rec2": "Manter hidratação regular ao dia",
+            "rec3": "Observar sintomas em pessoas sensíveis"
+        }
+    if iqar_val <= 80:
+        return {
+            "level": "N2",
+            "status": "MODERADA",
+            "bg_top": "linear-gradient(180deg, #f59e0b 0%, #d97706 100%)",
+            "bg_bottom": "#fde68a",
+            "sphere_grad": "radial-gradient(circle at 35% 35%, #fef08a 0%, #d97706 55%, #78350f 100%)",
+            "iqar_text_color": "#78350f",
+            "therm_color": "#f59e0b",
+            "bulb_dark": "#78350f",
+            "rec1": "Sensíveis: reduzir esforço físico intenso",
+            "rec2": "Manter-se bem hidratado",
+            "rec3": "Ventilar fora de picos de fumaça"
+        }
+    if iqar_val <= 120:
+        return {
+            "level": "N3",
+            "status": "RUIM",
+            "bg_top": "linear-gradient(180deg, #f97316 0%, #c2410c 100%)",
+            "bg_bottom": "#fed7aa",
+            "sphere_grad": "radial-gradient(circle at 35% 35%, #fdba74 0%, #ea580c 55%, #7c2d12 100%)",
+            "iqar_text_color": "#7c2d12",
+            "therm_color": "#ea580c",
+            "bulb_dark": "#7c2d12",
+            "rec1": "Reduzir esforço intenso ao ar livre",
+            "rec2": "Reforçar hidratação constante",
+            "rec3": "Sensíveis: preferir local fechado"
+        }
+    if iqar_val <= 200:
+        return {
+            "level": "N4",
+            "status": "MUITO RUIM",
+            "bg_top": "linear-gradient(180deg, #dc2626 0%, #991b1b 100%)",
+            "bg_bottom": "#fecaca",
+            "sphere_grad": "radial-gradient(circle at 35% 35%, #fca5a5 0%, #b91c1c 55%, #450a0a 100%)",
+            "iqar_text_color": "#7f1d1d",
+            "therm_color": "#dc2626",
+            "bulb_dark": "#7f1d1d",
+            "rec1": "Evitar exercícios físicos ao ar livre",
+            "rec2": "Reforçar hidratação; considerar PFF2/N95",
+            "rec3": "Manter janelas fechadas em picos"
+        }
+    return {
+        "level": "N5",
+        "status": "PÉSSIMA",
+        "bg_top": "linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%)",
+        "bg_bottom": "#e9d5ff",
+        "sphere_grad": "radial-gradient(circle at 35% 35%, #c4b5fd 0%, #6d28d9 55%, #2e1065 100%)",
+        "iqar_text_color": "#4c1d95",
+        "therm_color": "#7c3aed",
+        "bulb_dark": "#4c1d95",
+        "rec1": "Evitar qualquer atividade ao ar livre",
+        "rec2": "Buscar saúde em caso de falta de ar",
+        "rec3": "Permanecer em ambiente protegido"
+    }
+
+def limpar_regiao_gradiente(arr: np.ndarray, x1: int, y1: int, x2: int, y2: int, eixo: str = "vertical"):
+    """Remove apenas texto pré-impresso preservando o gradiente original do card em template_fundo.png."""
+    h, w, _ = arr.shape
+    x1, y1 = max(4, x1), max(4, y1)
+    x2, y2 = min(w - 5, x2), min(h - 5, y2)
+    if eixo == "vertical":
+        top_band = arr[max(0, y1 - 8):max(1, y1 - 1), x1:x2, :].mean(axis=0, keepdims=True)
+        bot_band = arr[min(h - 1, y2 + 1):min(h, y2 + 8), x1:x2, :].mean(axis=0, keepdims=True)
+        t = np.linspace(0.0, 1.0, y2 - y1)[:, None, None]
+        patch = top_band * (1.0 - t) + bot_band * t
+        arr[y1:y2, x1:x2, :] = np.clip(patch, 0, 255).astype(np.uint8)
+    else:
+        left_band = arr[y1:y2, max(0, x1 - 10):max(1, x1 - 2), :].mean(axis=1, keepdims=True)
+        right_band = arr[y1:y2, min(w - 1, x2 + 2):min(w, x2 + 10), :].mean(axis=1, keepdims=True)
+        t = np.linspace(0.0, 1.0, x2 - x1)[None, :, None]
+        patch = left_band * (1.0 - t) + right_band * t
+        arr[y1:y2, x1:x2, :] = np.clip(patch, 0, 255).astype(np.uint8)
+
+def preparar_base_adequada(is_consolidado: bool = False) -> Image.Image:
+    """Mantém 100% do layout/arte de template_fundo.png, limpando apenas os 6 rótulos textuais antigos em memória."""
+    base_rgb = np.array(Image.open(TEMPLATE_PATH).convert("RGB"))
+    # 1. 'Período Crítico:' -> substituído por 'Perfil Horário de MP2,5:' (ou 'Médias Diárias (24h):')
+    limpar_regiao_gradiente(base_rgb, 112, 1268, 520, 1335, eixo="vertical")
+    # 2. Legenda OMS no gráfico horário (removida apenas no boletim diário de barras horárias; mantida no consolidado diário 24h)
+    if not is_consolidado:
+        limpar_regiao_gradiente(base_rgb, 275, 1360, 865, 1408, eixo="vertical")
+    # 3. 'Horas > 15 µg/m³:' -> substituído por 'Diretriz OMS (24h):' / 'Dias (≥16h) > 15:'
+    limpar_regiao_gradiente(base_rgb, 112, 1802, 525, 1872, eixo="vertical")
+    # 4. Bloco 'Alertas de Saúde' no card direito -> atualizado para Guia MMA 2026 + nota independente CONAMA 518
+    limpar_regiao_gradiente(base_rgb, 1106, 1525, 1682, 1916, eixo="horizontal")
+    # 5. Textos fixos das 3 recomendações (preserva os 3 ícones originais!)
+    limpar_regiao_gradiente(base_rgb, 224, 2128, 690, 2258, eixo="vertical")
+    limpar_regiao_gradiente(base_rgb, 822, 2128, 1178, 2258, eixo="vertical")
+    limpar_regiao_gradiente(base_rgb, 1308, 2128, 1692, 2262, eixo="vertical")
+    # 6. Rodapé -> atualizado com Rede FioAres e aviso de dados preliminares sujeitos à validação
+    limpar_regiao_gradiente(base_rgb, 236, 2328, 1558, 2380, eixo="vertical")
+    return Image.fromarray(base_rgb).convert("RGBA")
+
 def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
-    """Calcula todas as métricas diárias necessárias para o boletim."""
+    """Calcula todas as métricas diárias (24h) conforme CONAMA 506/2024 & Guia Técnico MMA 2026."""
     valid_mp = df_dia[df_dia["MP25_ugm3"].notna()]
     media_mp25 = float(valid_mp["MP25_ugm3"].mean()) if len(valid_mp) > 0 else 0.0
     temp_max = float(df_dia["Temperatura_C"].max()) if df_dia["Temperatura_C"].notna().any() else 33.0
@@ -155,59 +302,40 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
     total_horas = len(valid_mp)
     is_rep_24h = total_horas >= 16
     if is_rep_24h:
-        oms_diaria_texto = "Acima OMS (>15 µg/m³)" if media_mp25 > 15.0 else "Atende OMS (≤15 µg/m³)"
+        oms_diaria_texto = "Acima (> 15 µg/m³)" if media_mp25 > 15.0 else "Atende (≤ 15 µg/m³)"
+        iqar_med = calc_iqar_mma2026(media_mp25)
     else:
         oms_diaria_texto = f"Parcial ({total_horas}h/24h <16h)"
+        iqar_med = None
 
-    # Calcula IQAr diário conforme Guia Técnico MMA 2026 (0–15 Boa; exige ≥16h válidas)
-    def _calc_iqar_mma2026(mp24):
-        c = round(mp24)
-        if c <= 15: return round((c / 15.0) * 40.0)
-        if c <= 50: return round(41.0 + ((c - 16.0) / 34.0) * 39.0)
-        if c <= 75: return round(81.0 + ((c - 51.0) / 24.0) * 39.0)
-        if c <= 125: return round(121.0 + ((c - 76.0) / 49.0) * 79.0)
-        if c <= 300: return round(201.0 + ((c - 126.0) / 174.0) * 199.0)
-        return min(500, round(400.0 + (c - 300.0)))
+    meta = get_iqar_meta(iqar_med, is_rep=is_rep_24h)
+    iqar_sub = f"IQAr 24h: {iqar_med} ({meta['level']} · Guia MMA 2026)" if is_rep_24h else f"Amostragem parcial ({total_horas}h/24h <16h)"
 
-    iqar_med = int(_calc_iqar_mma2026(media_mp25)) if is_rep_24h else 0
-    iqar_min = int(df_dia["IQAr"].min()) if df_dia["IQAr"].notna().any() else iqar_med
-    iqar_max = int(df_dia["IQAr"].max()) if df_dia["IQAr"].notna().any() else iqar_med
-
-    if not is_rep_24h:
-        status_text = "PARCIAL (<16h)"
-    elif iqar_med <= 40:
-        status_text = "BOA"
-    elif iqar_med <= 80:
-        status_text = "MODERADA"
-    elif iqar_med <= 120:
-        status_text = "RUIM"
-    elif iqar_med <= 200:
-        status_text = "MUITO RUIM"
-    else:
-        status_text = "PÉSSIMA"
-
-    ratio = min(1.0, max(0.12, iqar_med / 140.0))
+    ratio = min(1.0, max(0.12, (iqar_med or 15) / 200.0))
     stem_height = int(ratio * 240)
     stem_top = 920 - stem_height
 
     max_v = float(valid_mp["MP25_ugm3"].max()) if len(valid_mp) > 0 else 50.0
-    chart_svg = build_chart_svg_diario(df_dia, max_v)
+    chart_svg = build_chart_svg_diario(df_dia, max_v, media_mp25 if is_rep_24h else None)
 
     return {
         "media_mp25": f"{media_mp25:.1f}".replace(".", ","),
         "temp_max": f"{temp_max:.1f}".replace(".", ","),
         "pico_texto": f"{pico_val:.1f}".replace(".", ",") + f" µg/m³ às {pico_hora}:00h",
+        "oms_label": "Diretriz OMS (24h):",
         "horas_texto": oms_diaria_texto,
-        "iqar_min": iqar_min,
-        "iqar_max": iqar_max,
-        "iqar_med": iqar_med,
-        "status_text": status_text,
+        "chart_heading": "Perfil Horário de MP₂,₅:",
+        "chart_sub_legend": "Concentrações horárias · IQAr e OMS aplicam-se à média 24h",
+        "iqar_sub": iqar_sub,
+        "meta": meta,
+        "status_text": meta["status"],
         "stem_top": stem_top,
-        "chart_svg": chart_svg
+        "chart_svg": chart_svg,
+        "is_consolidado": False
     }
 
-def build_chart_svg_diario(df_dia: pd.DataFrame, max_v: float) -> str:
-    """Gera o SVG do gráfico diário com 12 barras (00h..22h), textos ampliados e legíveis."""
+def build_chart_svg_diario(df_dia: pd.DataFrame, max_v: float, media_24h=None) -> str:
+    """Gera o SVG do gráfico diário com 12 barras horárias (escala descritiva — sem linha OMS 24h sobre horas isoladas)."""
     baseline_y = 1718
     chart_top_y = 1418
     grid_h = baseline_y - chart_top_y  # 300px
@@ -231,20 +359,18 @@ def build_chart_svg_diario(df_dia: pd.DataFrame, max_v: float) -> str:
     px_per_unit = grid_h / max_chart_val
     elements = []
 
-    # 1. Overlay da legenda OMS
-    elements.append('<rect x="288" y="1371" width="82" height="27" rx="3" fill="rgba(220, 38, 38, 0.15)" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,4" />')
-
-    # 2. Linhas horizontais e rótulos do eixo Y ampliado (22px)
+    # 1. Linhas horizontais e rótulos do eixo Y ampliado (22px)
     for val in y_ticks:
         y_pos = baseline_y - int(val * px_per_unit)
         elements.append(f'<line x1="{grid_left}" y1="{y_pos}" x2="{grid_right}" y2="{y_pos}" stroke="#cbd5e1" stroke-width="1.3" />')
         elements.append(f'<text x="{grid_left - 12}" y="{y_pos + 7}" font-size="22" font-weight="700" fill="#475569" text-anchor="end">{val}</text>')
 
-    # 3. Linha tracejada vermelha da Diretriz OMS
-    oms_y = baseline_y - int(15.0 * px_per_unit)
-    elements.append(f'<line x1="{grid_left}" y1="{oms_y}" x2="{grid_right}" y2="{oms_y}" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="6,4" />')
+    # 2. Linha tracejada discreta da média diária do dia (desenhada atrás das barras/rótulos para zero sobreposição visual)
+    if media_24h is not None and media_24h > 0:
+        avg_y = baseline_y - int(min(media_24h, max_chart_val) * px_per_unit)
+        elements.append(f'<line x1="{grid_left}" y1="{avg_y}" x2="{grid_right}" y2="{avg_y}" stroke="#475569" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="6,4" />')
 
-    # 4. 12 barras robustas de 2 em 2 horas (50px de largura)
+    # 3. 12 barras robustas de 2 em 2 horas (escala descritiva de concentração horária)
     bar_w = 50
     gap = 12
     total_bars_w = 12 * bar_w + 11 * gap
@@ -265,15 +391,15 @@ def build_chart_svg_diario(df_dia: pd.DataFrame, max_v: float) -> str:
         by = baseline_y - bar_h
 
         if v <= 15.0:
-            c = "#0f766e"
-        elif v <= 35.0:
-            c = "#0284c7"
+            c = "#16a34a"
         elif v <= 50.0:
             c = "#d97706"
         elif v <= 75.0:
-            c = "#c2410c"
+            c = "#ea580c"
+        elif v <= 125.0:
+            c = "#dc2626"
         else:
-            c = "#7f1d1d"
+            c = "#7c3aed"
 
         elements.append(f'<rect x="{bx}" y="{by}" width="{bar_w}" height="{bar_h}" rx="5" fill="{c}" />')
 
@@ -287,8 +413,8 @@ def build_chart_svg_diario(df_dia: pd.DataFrame, max_v: float) -> str:
 
     return "\n".join(elements)
 
-def build_chart_svg_consolidado(df_acum: pd.DataFrame, num_dias: int) -> str:
-    """Gera o SVG do gráfico consolidado com barras diárias e rótulos nítidos."""
+def build_chart_svg_consolidado(df_acum: pd.DataFrame, num_dias: int, ano_mes: str = "2026-11") -> str:
+    """Gera o SVG do gráfico consolidado com médias diárias representativas (24h, ≥16h) frente à diretriz OMS (15 µg/m³)."""
     baseline_y = 1718
     chart_top_y = 1418
     grid_h = baseline_y - chart_top_y
@@ -298,12 +424,14 @@ def build_chart_svg_consolidado(df_acum: pd.DataFrame, num_dias: int) -> str:
 
     daily_avgs = []
     for d in range(1, num_dias + 1):
-        dt_str = f"2026-11-{d:02d}"
+        dt_str = f"{ano_mes}-{d:02d}"
         sub = df_acum[df_acum["Data_ISO"] == dt_str]
-        v = float(sub["MP25_ugm3"].mean()) if len(sub) > 0 and pd.notna(sub["MP25_ugm3"].mean()) else 0.0
-        daily_avgs.append((d, v))
+        valid = sub[sub["MP25_ugm3"].notna()]
+        is_rep = len(valid) >= 16
+        v = float(valid["MP25_ugm3"].mean()) if len(valid) > 0 else 0.0
+        daily_avgs.append((d, v, is_rep))
 
-    max_avg = max((v for _, v in daily_avgs), default=50.0)
+    max_avg = max((v for _, v, _ in daily_avgs), default=50.0)
     if max_avg <= 65:
         max_chart_val = 80.0
         y_ticks = [0, 20, 40, 60, 80]
@@ -324,31 +452,31 @@ def build_chart_svg_consolidado(df_acum: pd.DataFrame, num_dias: int) -> str:
         elements.append(f'<line x1="{grid_left}" y1="{y_pos}" x2="{grid_right}" y2="{y_pos}" stroke="#cbd5e1" stroke-width="1.3" />')
         elements.append(f'<text x="{grid_left - 12}" y="{y_pos + 7}" font-size="22" font-weight="700" fill="#475569" text-anchor="end">{val}</text>')
 
+    # Diretriz diária OMS (15 µg/m³) — metodologicamente válida sobre médias diárias de 24h!
     oms_y = baseline_y - int(15.0 * px_per_unit)
     elements.append(f'<line x1="{grid_left}" y1="{oms_y}" x2="{grid_right}" y2="{oms_y}" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="6,4" />')
 
-    bar_w = max(18, min(32, int(grid_w / num_dias) - 6))
+    bar_w = max(18, min(32, int(grid_w / max(1, num_dias)) - 6))
     gap = max(4, int((grid_w - (num_dias * bar_w)) / max(1, num_dias)))
     total_w = num_dias * bar_w + (num_dias - 1) * gap
     start_x = grid_left + (grid_w - total_w) // 2
 
-    for idx, (d, v) in enumerate(daily_avgs):
+    for idx, (d, v, is_rep) in enumerate(daily_avgs):
         bx = start_x + idx * (bar_w + gap)
         center_x = bx + bar_w // 2
 
         bar_h = min(grid_h, max(6, int(v * px_per_unit)))
         by = baseline_y - bar_h
 
-        if v <= 15.0:
-            c = "#0f766e"
-        elif v <= 35.0:
-            c = "#0284c7"
-        elif v <= 50.0:
-            c = "#d97706"
-        elif v <= 75.0:
-            c = "#c2410c"
+        if not is_rep:
+            c = "#94a3b8"
         else:
-            c = "#7f1d1d"
+            iq_d = calc_iqar_mma2026(v)
+            if iq_d <= 40: c = "#16a34a"
+            elif iq_d <= 80: c = "#d97706"
+            elif iq_d <= 120: c = "#ea580c"
+            elif iq_d <= 200: c = "#dc2626"
+            else: c = "#7c3aed"
 
         elements.append(f'<rect x="{bx}" y="{by}" width="{bar_w}" height="{bar_h}" rx="3" fill="{c}" />')
 
@@ -362,43 +490,25 @@ def build_chart_svg_consolidado(df_acum: pd.DataFrame, num_dias: int) -> str:
     return "\n".join(elements)
 
 def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
-    """Gera o HTML do overlay para Playwright com o balão posicionado atrás do termômetro."""
-    status = metrics["status_text"]
-    if status == "BOA":
-        bg_top = "linear-gradient(180deg, #1fa357 0%, #15803d 100%)"
-        bg_bottom = "#a7f3d0"
-        sphere_grad = "radial-gradient(circle at 35% 35%, #86efac 0%, #16a34a 55%, #14532d 100%)"
-        text_status_color = "#ffffff"
-        iqar_text_color = "#064e3b"
-        therm_color = "#16a34a"
-        bulb_dark = "#064e3b"
-    elif status == "MODERADA":
-        bg_top = "linear-gradient(180deg, #f59e0b 0%, #d97706 100%)"
-        bg_bottom = "#fde68a"
-        sphere_grad = "radial-gradient(circle at 35% 35%, #fef08a 0%, #d97706 55%, #78350f 100%)"
-        text_status_color = "#ffffff"
-        iqar_text_color = "#78350f"
-        therm_color = "#f59e0b"
-        bulb_dark = "#78350f"
-    elif status == "RUIM":
-        bg_top = "linear-gradient(180deg, #c0262d 0%, #991b1b 100%)"
-        bg_bottom = "#fecaca"
-        sphere_grad = "radial-gradient(circle at 35% 35%, #fca5a5 0%, #b91c1c 55%, #450a0a 100%)"
-        text_status_color = "#ffffff"
-        iqar_text_color = "#450a0a"
-        therm_color = "#dc2626"
-        bulb_dark = "#450a0a"
-    else:
-        bg_top = "linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%)"
-        bg_bottom = "#ddd6fe"
-        sphere_grad = "radial-gradient(circle at 35% 35%, #c4b5fd 0%, #6d28d9 55%, #2e1065 100%)"
-        text_status_color = "#ffffff"
-        iqar_text_color = "#2e1065"
-        therm_color = "#7c3aed"
-        bulb_dark = "#2e1065"
+    """Gera o HTML do overlay mantendo 100% o layout visual original sobre template_fundo.png."""
+    meta = metrics["meta"]
+    status = meta["status"]
+    bg_top = meta["bg_top"]
+    bg_bottom = meta["bg_bottom"]
+    sphere_grad = meta["sphere_grad"]
+    text_status_color = "#ffffff"
+    iqar_text_color = meta["iqar_text_color"]
+    therm_color = meta["therm_color"]
+    bulb_dark = meta["bulb_dark"]
 
     st_len = len(status)
-    st_font_size = "96px" if st_len <= 5 else ("84px" if st_len <= 8 else "68px")
+    st_font_size = "96px" if st_len <= 5 else ("82px" if st_len <= 8 else ("66px" if st_len <= 11 else "54px"))
+    is_cons = bool(metrics.get("is_consolidado"))
+    pico_font_size = "38px" if is_cons else "46px"
+    pico_top = "1168px" if is_cons else "1162px"
+    sub_legend_html = ""
+    if not is_cons:
+        sub_legend_html = f'<div class="chart-sub-legend">{metrics["chart_sub_legend"]}</div>'
 
     html = f"""<!DOCTYPE html>
 <html>
@@ -446,7 +556,7 @@ def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
     display: flex;
     align-items: center;
     position: relative;
-    padding-left: 50px; /* centro da esfera em X=344 (246 + 50 + 48) */
+    padding-left: 50px;
     box-shadow: inset 18px 0 16px -8px rgba(0,0,0,0.45);
   }}
 
@@ -465,7 +575,7 @@ def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
     font-size: {st_font_size};
     font-weight: 900;
     color: {text_status_color};
-    letter-spacing: 2.5px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     text-shadow: 0 2px 5px rgba(0,0,0,0.25);
     line-height: 1;
@@ -481,13 +591,13 @@ def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
   }}
 
   .iqar-text {{
-    font-size: 44px;
+    font-size: 38px;
     font-weight: 800;
     color: {iqar_text_color};
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
   }}
 
-  /* Média de fumaça: X=1120 */
+  /* Média de MP2,5: X=1120 */
   .media-box {{
     position: absolute;
     left: 1120px;
@@ -518,26 +628,106 @@ def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
     line-height: 1;
   }}
 
-  /* Pico do dia: AMPLIADO PARA 48px, EXTRA BOLD */
+  /* Máxima horária no dia: X=508 */
   .pico-box {{
     position: absolute;
     left: 508px;
-    top: 1162px;
-    font-size: 48px;
+    top: {pico_top};
+    font-size: {pico_font_size};
     font-weight: 900;
     color: #5c1d1d;
     letter-spacing: -0.5px;
   }}
 
-  /* Horas acima de 15 */
-  .horas-box {{
+  /* Título do gráfico (substituindo 'Período Crítico:') */
+  .chart-heading {{
     position: absolute;
-    left: 520px;
-    top: 1818px;
-    font-size: 30px;
+    left: 122px;
+    top: 1272px;
+    font-size: 44px;
     font-weight: 800;
-    color: #1e293b;
+    color: #0f172a;
+    letter-spacing: -0.4px;
+  }}
+
+  /* Legenda metodológica do gráfico horário */
+  .chart-sub-legend {{
+    position: absolute;
+    left: 176px;
+    top: 1368px;
+    width: 748px;
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: #334155;
+  }}
+
+  /* Linha de Diretriz OMS (24h) no rodapé do card esquerdo */
+  .oms-row {{
+    position: absolute;
+    left: 122px;
+    top: 1812px;
+    font-size: 36px;
+    font-weight: 800;
+    color: #0f172a;
     white-space: nowrap;
+  }}
+  .oms-row span {{
+    font-size: 31px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-left: 8px;
+  }}
+
+  /* Bloco normativo no card direito (substituindo 'Alertas de Saúde') */
+  .right-norm-block {{
+    position: absolute;
+    left: 1116px;
+    top: 1532px;
+    width: 556px;
+    color: #111827;
+    font-size: 29px;
+    line-height: 1.32;
+  }}
+  .right-norm-title {{
+    font-size: 31px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }}
+  .right-norm-p {{
+    margin-bottom: 16px;
+    font-weight: 500;
+  }}
+  .right-norm-small {{
+    font-size: 26px;
+    line-height: 1.3;
+    color: #1e293b;
+  }}
+
+  /* 3 Recomendações dinâmicas (preservando os 3 ícones originais do template) */
+  .rec-slot {{
+    position: absolute;
+    top: 2138px;
+    font-size: 31px;
+    font-weight: 600;
+    color: #111827;
+    line-height: 1.24;
+  }}
+  .rec-1 {{ left: 230px; width: 450px; }}
+  .rec-2 {{ left: 830px; width: 345px; }}
+  .rec-3 {{ left: 1316px; width: 370px; }}
+
+  /* Rodapé atualizado (sem alegação de certificação + aviso de dados preliminares) */
+  .footer-text {{
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 2334px;
+    text-align: center;
+    font-size: 31px;
+    font-weight: 700;
+    color: #0f172a;
   }}
 </style>
 </head>
@@ -550,7 +740,7 @@ def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
       <div class="banner-title">{status}</div>
     </div>
     <div class="banner-bottom">
-      <div class="iqar-text">IQAr {metrics['iqar_min']}–{metrics['iqar_max']} (Média {metrics['iqar_med']})</div>
+      <div class="iqar-text">{metrics['iqar_sub']}</div>
     </div>
   </div>
 
@@ -583,7 +773,22 @@ def gerar_overlay_html(data_iso: str, metrics: dict) -> str:
   <div class="media-box">{metrics['media_mp25']}<span class="media-unit">µg/m³</span></div>
   <div class="temp-box">{metrics['temp_max']}°C</div>
   <div class="pico-box">{metrics['pico_texto']}</div>
-  <div class="horas-box">{metrics['horas_texto']}</div>
+  <div class="chart-heading">{metrics['chart_heading']}</div>
+  {sub_legend_html}
+  <div class="oms-row">{metrics['oms_label']}<span>{metrics['horas_texto']}</span></div>
+
+  <div class="right-norm-block">
+    <div class="right-norm-title">IQAr (CONAMA 506 · MMA 2026):</div>
+    <div class="right-norm-p">Calculado em médias de 24h (≥16h). Faixa Boa (N1): 0 a 15 µg/m³ (diretriz diária OMS).</div>
+    <div class="right-norm-title">Episódios Críticos (CONAMA 518):</div>
+    <div class="right-norm-small">Independentes do IQAr (ref. 24h: 50 / 105 / 150 µg/m³); declaração exige previsão 24h e órgão ambiental.</div>
+  </div>
+
+  <div class="rec-slot rec-1">{meta['rec1']}</div>
+  <div class="rec-slot rec-2">{meta['rec2']}</div>
+  <div class="rec-slot rec-3">{meta['rec3']}</div>
+
+  <div class="footer-text">Fonte: Rede FioAres (Fiocruz / MMA / Ufopa) · Dados preliminares sujeitos à validação</div>
 </body>
 </html>"""
     return html
@@ -632,7 +837,7 @@ def renderizar_boletim_dia(data_iso: str, df_dia: pd.DataFrame, caminho_saida: s
             pg.close()
             browser.close()
 
-    base_img = Image.open(TEMPLATE_PATH).convert("RGBA")
+    base_img = preparar_base_adequada(is_consolidado=False)
     # Composição: o balão nasce por trás da borda direita do termômetro (X=246) e o termômetro é 100% opaco
     comp_img = Image.alpha_composite(base_img, overlay_img)
 
@@ -642,61 +847,67 @@ def renderizar_boletim_dia(data_iso: str, df_dia: pd.DataFrame, caminho_saida: s
     sincronizar_com_drive(caminho_saida)
 
 def renderizar_boletim_consolidado(df_mes: pd.DataFrame, ultimo_dia_processado: str, caminho_saida: str, page=None):
-    """Renderiza o boletim consolidado do mês acumulado."""
+    """Renderiza o boletim consolidado do mês acumulado (comparação OMS aplicada exclusivamente a dias representativos ≥16h)."""
     dt_final = datetime.strptime(ultimo_dia_processado, "%Y-%m-%d").date()
     dia_final_num = dt_final.day
-    texto_periodo = f"01 a {dia_final_num:02d} de Novembro de 2026"
+    ano_mes = ultimo_dia_processado[:7]
+    mes_nome = NOMES_MESES[dt_final.month - 1]
+    texto_periodo = f"01 a {dia_final_num:02d} de {mes_nome} de {dt_final.year}"
 
     df_acum = df_mes[df_mes["Data_ISO"] <= ultimo_dia_processado].copy()
     valid_mp = df_acum[df_acum["MP25_ugm3"].notna()]
 
-    media_acum_mp = valid_mp["MP25_ugm3"].mean()
-    temp_max_acum = df_acum["Temperatura_C"].max()
-    iqar_med_acum = int(round(df_acum["IQAr"].mean())) if df_acum["IQAr"].notna().any() else 45
-    iqar_min_acum = int(df_acum["IQAr"].min()) if df_acum["IQAr"].notna().any() else 20
-    iqar_max_acum = int(df_acum["IQAr"].max()) if df_acum["IQAr"].notna().any() else 95
+    media_acum_mp = float(valid_mp["MP25_ugm3"].mean()) if len(valid_mp) > 0 else 0.0
+    temp_max_acum = float(df_acum["Temperatura_C"].max()) if df_acum["Temperatura_C"].notna().any() else 33.0
 
-    # Dia mais crítico do mês
-    dia_critico = "19/11"
-    val_critico = 78.1
+    # Estatísticas sobre dias representativos (>= 16h válidas)
+    dias_rep_avgs = []
+    dias_rep_iqs = []
+    for dt_k, grp in valid_mp.groupby("Data_ISO"):
+        if len(grp) >= 16:
+            d_avg = float(grp["MP25_ugm3"].mean())
+            dias_rep_avgs.append(d_avg)
+            dias_rep_iqs.append(calc_iqar_mma2026(d_avg))
+
+    num_dias_rep = len(dias_rep_avgs)
+    dias_acima_oms = sum(1 for v in dias_rep_avgs if v > 15.0)
+    pct_dias_oms = int(round((dias_acima_oms / max(1, num_dias_rep)) * 100)) if num_dias_rep > 0 else 0
+
+    iqar_med_acum = calc_iqar_mma2026(media_acum_mp) if num_dias_rep > 0 else None
+    iqar_min_acum = min(dias_rep_iqs) if dias_rep_iqs else 0
+    iqar_max_acum = max(dias_rep_iqs) if dias_rep_iqs else 0
+    meta = get_iqar_meta(iqar_med_acum, is_rep=(num_dias_rep > 0))
+    iqar_sub = f"IQAr diários (≥16h): {iqar_min_acum}–{iqar_max_acum} ({meta['level']})" if num_dias_rep > 0 else "Sem dias representativos (≥16h)"
+
+    # Máxima horária do período
+    dia_pico = "--/--"
+    val_pico = 0.0
     if len(valid_mp) > 0:
         row_crit = valid_mp.loc[valid_mp["MP25_ugm3"].idxmax()]
-        val_critico = float(row_crit["MP25_ugm3"])
+        val_pico = float(row_crit["MP25_ugm3"])
         dt_crit = datetime.strptime(str(row_crit["Data_ISO"])[:10], "%Y-%m-%d").date()
-        dia_critico = f"{dt_crit.day:02d}/{dt_crit.month:02d}"
+        dia_pico = f"{dt_crit.day:02d}/{dt_crit.month:02d}"
 
-    total_horas = len(valid_mp)
-    horas_acima = int((valid_mp["MP25_ugm3"] > 15.0).sum())
-    pct_acima = int(round((horas_acima / max(1, total_horas)) * 100))
-
-    if iqar_med_acum <= 40:
-        status_text = "BOA"
-    elif iqar_med_acum <= 80:
-        status_text = "MODERADA"
-    elif iqar_med_acum <= 120:
-        status_text = "RUIM"
-    elif iqar_med_acum <= 200:
-        status_text = "MUITO RUIM"
-    else:
-        status_text = "PÉSSIMA"
-
-    ratio = min(1.0, max(0.12, iqar_med_acum / 140.0))
+    ratio = min(1.0, max(0.12, (iqar_med_acum or 15) / 200.0))
     stem_top = 920 - int(ratio * 240)
 
-    chart_svg = build_chart_svg_consolidado(valid_mp, dia_final_num)
+    chart_svg = build_chart_svg_consolidado(valid_mp, dia_final_num, ano_mes=ano_mes)
 
     metricas = {
         "data_extenso": texto_periodo,
         "media_mp25": f"{media_acum_mp:.1f}".replace(".", ","),
         "temp_max": f"{temp_max_acum:.1f}".replace(".", ","),
-        "pico_texto": f"{val_critico:.1f}".replace(".", ",") + f" µg/m³ no dia {dia_critico}",
-        "horas_texto": f"{horas_acima}h / {total_horas}h ({pct_acima}%)",
-        "iqar_min": iqar_min_acum,
-        "iqar_max": iqar_max_acum,
-        "iqar_med": iqar_med_acum,
-        "status_text": status_text,
+        "pico_texto": f"{val_pico:.1f}".replace(".", ",") + f" µg/m³ no dia {dia_pico}",
+        "oms_label": "Dias (≥16h) > 15 µg/m³:",
+        "horas_texto": f"{dias_acima_oms} / {num_dias_rep} ({pct_dias_oms}%)",
+        "chart_heading": "Médias Diárias de MP₂,₅ (24h):",
+        "chart_sub_legend": "",
+        "iqar_sub": iqar_sub,
+        "meta": meta,
+        "status_text": meta["status"],
         "stem_top": stem_top,
-        "chart_svg": chart_svg
+        "chart_svg": chart_svg,
+        "is_consolidado": True
     }
 
     html_content = gerar_overlay_html(ultimo_dia_processado, metricas)
@@ -719,7 +930,7 @@ def renderizar_boletim_consolidado(df_mes: pd.DataFrame, ultimo_dia_processado: 
             pg.close()
             browser.close()
 
-    base_img = Image.open(TEMPLATE_PATH).convert("RGBA")
+    base_img = preparar_base_adequada(is_consolidado=True)
     comp_img = Image.alpha_composite(base_img, overlay_img)
 
     final_img = comp_img.convert("RGB")
@@ -728,21 +939,53 @@ def renderizar_boletim_consolidado(df_mes: pd.DataFrame, ultimo_dia_processado: 
     sincronizar_com_drive(caminho_saida)
 
 def main():
-    parser = argparse.ArgumentParser(description="Gera boletins diários de Novembro de 2026 desenhando sobre o template base.")
-    parser.add_argument("data", nargs="?", help="Data específica (YYYY-MM-DD), ex: 2026-11-16")
-    parser.add_argument("--todos", action="store_true", help="Gera todos os dias fechados de novembro e o consolidado.")
-    parser.add_argument("--hoje", action="store_true", help="Gera o boletim do último dia fechado (ontem).")
+    parser = argparse.ArgumentParser(description="Gera boletins diários e consolidado mantendo o template_fundo.png sob as normas CONAMA 506/2024, Guia MMA 2026 e CONAMA 518/2026.")
+    parser.add_argument("data", nargs="?", help="Data específica (YYYY-MM-DD), ex: 2026-12-15")
+    parser.add_argument("--mes", default="2026-11", help="Mês alvo (YYYY-MM), padrão 2026-11 (Novembro - Boletim da DELL)")
+    parser.add_argument("--todos", action="store_true", help="Gera todos os dias representativos (>=16h) do mês e o consolidado.")
+    parser.add_argument("--so-consolidado", action="store_true", help="Gera apenas o boletim consolidado do mês.")
+    parser.add_argument("--hoje", action="store_true", help="Gera o boletim do último dia fechado.")
+    parser.add_argument("--sem-atualizar", action="store_true", help="Usa o dados.csv local sem disparar atualizar_dados_fioares.ps1.")
     args = parser.parse_args()
 
-    df = obter_dados_santarem()
+    if args.sem_atualizar:
+        global API_URL
+        API_URL = ""
+        # Leitura direta do CSV local sem subprocesso
+        with open(CSV_FALLBACK_PATH, "r", encoding="utf-8-sig") as f:
+            sep = ";" if ";" in f.readline() else ","
+        df = pd.read_csv(CSV_FALLBACK_PATH, sep=sep, encoding="utf-8-sig")
+        df.columns = [c.strip().replace("\ufeff", "") for c in df.columns]
+        if "Municipio" in df.columns:
+            df = df[df["Municipio"].astype(str).str.contains("Santarém|Santarem", case=False, na=False)].copy()
+        for col in df.columns:
+            if df[col].dtype == object or str(df[col].dtype) == "string":
+                df[col] = df[col].astype(str).str.replace("'", "").str.replace('"', '').str.strip()
+        if "Data_ISO" not in df.columns and "Data" in df.columns:
+            df["Data_ISO"] = pd.to_datetime(df["Data"], format="%d/%m/%Y", errors="coerce").dt.strftime("%Y-%m-%d")
+        mp_col = next((c for c in df.columns if c.lower() in ("mp25_horario_ugm3", "pm25_hourly_ugm3", "mp25_ugm3")), None)
+        iq_col = next((c for c in df.columns if c.lower() in ("iqar_24h", "iqar", "aqi")), None)
+        t_col = next((c for c in df.columns if "temp" in c.lower()), None)
+        df["MP25_ugm3"] = pd.to_numeric(df[mp_col].astype(str).str.replace(",", "."), errors="coerce") if mp_col else np.nan
+        df.loc[(df["MP25_ugm3"] < 0) | (df["MP25_ugm3"] >= 2000), "MP25_ugm3"] = np.nan
+        df["IQAr"] = pd.to_numeric(df[iq_col].astype(str).str.replace(",", "."), errors="coerce") if iq_col else np.nan
+        df["Temperatura_C"] = pd.to_numeric(df[t_col].astype(str).str.replace(",", "."), errors="coerce") if t_col else np.nan
+        df["Data_ISO"] = df["Data_ISO"].astype(str).str.slice(0, 10)
+    else:
+        df = obter_dados_santarem()
 
-    df_nov = df[df["Data_ISO"].astype(str).str.startswith("2026-11")].copy()
-    if df_nov.empty:
-        print("[ERRO] Nenhum dado de Santarém encontrado para Novembro de 2026!")
+    if args.data:
+        ano_mes = args.data.strip()[:7]
+    else:
+        ano_mes = args.mes.strip()[:7]
+
+    df_mes = df[df["Data_ISO"].astype(str).str.startswith(ano_mes)].copy()
+    if df_mes.empty:
+        print(f"[ERRO] Nenhum dado de Santarém encontrado para {ano_mes}!")
         sys.exit(1)
 
-    dias_disponiveis = sorted(df_nov["Data_ISO"].unique())
-    print(f"[DADOS] Dias disponíveis em Novembro: {dias_disponiveis}")
+    dias_disponiveis = sorted(df_mes["Data_ISO"].unique())
+    print(f"[DADOS] {ano_mes} — {len(dias_disponiveis)} dias disponíveis: {dias_disponiveis[0]}..{dias_disponiveis[-1]}")
 
     from playwright.sync_api import sync_playwright
     launch_kwargs = {"executable_path": CHROME_PATH} if os.path.exists(CHROME_PATH) else {}
@@ -752,28 +995,40 @@ def main():
         if alvo not in dias_disponiveis:
             print(f"[ERRO] Data {alvo} não possui registros disponíveis no banco de dados!")
             sys.exit(1)
-        df_dia = df_nov[df_nov["Data_ISO"] == alvo]
+        df_dia = df_mes[df_mes["Data_ISO"] == alvo]
         saida_path = os.path.join(OUTPUT_DIR, f"boletim_{alvo}.png")
         print(f"\n[PROCESSO] Gerando boletim específico para {alvo}...")
         renderizar_boletim_dia(alvo, df_dia, saida_path)
 
+    elif args.so_consolidado:
+        dias_rep = [d for d in dias_disponiveis if df_mes[df_mes["Data_ISO"] == d]["MP25_ugm3"].notna().sum() >= 16]
+        ultimo_dia = dias_rep[-1] if dias_rep else dias_disponiveis[-1]
+        dt_u = datetime.strptime(ultimo_dia, "%Y-%m-%d").date()
+        mes_slug = NOMES_MESES[dt_u.month - 1].lower().replace("ç", "c").replace("ã", "a")
+        consolidado_path = os.path.join(OUTPUT_DIR, f"boletim_consolidado_{mes_slug}_{dt_u.year}.png")
+        print(f"\n[PROCESSO] Gerando apenas o boletim consolidado de {ano_mes} até {ultimo_dia}...")
+        renderizar_boletim_consolidado(df_mes, ultimo_dia, consolidado_path)
+
     elif args.todos:
-        print("\n[PROCESSO] Gerando todos os dias fechados de Novembro...")
+        print(f"\n[PROCESSO] Gerando todos os dias representativos (>=16h) de {ano_mes}...")
         with sync_playwright() as p:
             browser = p.chromium.launch(**launch_kwargs)
             page = browser.new_page(viewport={"width": 1792, "height": 2400})
 
+            dias_rep = []
             for d in dias_disponiveis:
-                df_dia = df_nov[df_nov["Data_ISO"] == d]
-                if len(df_dia) >= 20:
+                df_dia = df_mes[df_mes["Data_ISO"] == d]
+                if df_dia["MP25_ugm3"].notna().sum() >= 16:
+                    dias_rep.append(d)
                     saida_path = os.path.join(OUTPUT_DIR, f"boletim_{d}.png")
                     renderizar_boletim_dia(d, df_dia, saida_path, page=page)
 
-            dias_fechados = [d for d in dias_disponiveis if len(df_nov[df_nov["Data_ISO"] == d]) >= 20]
-            ultimo_dia = dias_fechados[-1] if dias_fechados else dias_disponiveis[-1]
-            consolidado_path = os.path.join(OUTPUT_DIR, "boletim_consolidado_novembro_2026.png")
-            print(f"\n[PROCESSO] Gerando boletim consolidado do mês acumulado até {ultimo_dia}...")
-            renderizar_boletim_consolidado(df_nov, ultimo_dia, consolidado_path, page=page)
+            ultimo_dia = dias_rep[-1] if dias_rep else dias_disponiveis[-1]
+            dt_u = datetime.strptime(ultimo_dia, "%Y-%m-%d").date()
+            mes_slug = NOMES_MESES[dt_u.month - 1].lower().replace("ç", "c").replace("ã", "a")
+            consolidado_path = os.path.join(OUTPUT_DIR, f"boletim_consolidado_{mes_slug}_{dt_u.year}.png")
+            print(f"\n[PROCESSO] Gerando boletim consolidado de {ano_mes} até {ultimo_dia}...")
+            renderizar_boletim_consolidado(df_mes, ultimo_dia, consolidado_path, page=page)
 
             page.close()
             browser.close()
@@ -781,21 +1036,20 @@ def main():
     else:
         ontem = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
         if ontem not in dias_disponiveis:
-            dias_fechados = [d for d in dias_disponiveis if len(df_nov[df_nov["Data_ISO"] == d]) >= 20]
-            ontem = dias_fechados[-1] if dias_fechados else dias_disponiveis[-1]
+            dias_rep = [d for d in dias_disponiveis if df_mes[df_mes["Data_ISO"] == d]["MP25_ugm3"].notna().sum() >= 16]
+            ontem = dias_rep[-1] if dias_rep else dias_disponiveis[-1]
 
         print(f"\n[ROTINA] Processando fechamento do dia {ontem}...")
         with sync_playwright() as p:
             browser = p.chromium.launch(**launch_kwargs)
             page = browser.new_page(viewport={"width": 1792, "height": 2400})
-
-            df_dia = df_nov[df_nov["Data_ISO"] == ontem]
+            df_dia = df_mes[df_mes["Data_ISO"] == ontem]
             saida_path = os.path.join(OUTPUT_DIR, f"boletim_{ontem}.png")
             renderizar_boletim_dia(ontem, df_dia, saida_path, page=page)
-
-            consolidado_path = os.path.join(OUTPUT_DIR, "boletim_consolidado_novembro_2026.png")
-            renderizar_boletim_consolidado(df_nov, ontem, consolidado_path, page=page)
-
+            dt_u = datetime.strptime(ontem, "%Y-%m-%d").date()
+            mes_slug = NOMES_MESES[dt_u.month - 1].lower().replace("ç", "c").replace("ã", "a")
+            consolidado_path = os.path.join(OUTPUT_DIR, f"boletim_consolidado_{mes_slug}_{dt_u.year}.png")
+            renderizar_boletim_consolidado(df_mes, ontem, consolidado_path, page=page)
             page.close()
             browser.close()
 
