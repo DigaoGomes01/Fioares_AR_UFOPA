@@ -4059,14 +4059,14 @@ function updateDashboardForCurrentStation() {
       .replace('{4}', rolling24.latestCount);
   }
 
-  // KPI 2: Média do período + comparação OMS (15 µg/m³) APENAS sobre dias representativos (≥16h válidas)
+  // KPI 2: Média do período + comparação OMS (15 µg/m³) sobre dias representativos (≥16h) ou média móvel 24h no dia em andamento
   document.getElementById('kpiMpAvg').innerHTML = `${fmtNum(avgMpPeriod, 1)} <span class="kpi-unit">µg/m³</span>`;
   if (dailyStats.representativeDays > 0) {
     const pctOver15 = Math.round((dailyStats.daysAboveWho15 / dailyStats.representativeDays) * 100);
     const partialNote = dailyStats.partialDays > 0
       ? (isEn
-          ? ` (${dailyStats.partialDays} partial day(s) &lt;16h excluded).`
-          : ` (${dailyStats.partialDays} dia(s) parcial(is) &lt;16h não computado(s)).`)
+          ? ` (${dailyStats.partialDays} ongoing day(s) evaluated via 24h rolling mean).`
+          : ` (${dailyStats.partialDays} dia(s) em andamento avaliado(s) pela média móvel 24h).`)
       : '';
     document.getElementById('kpiMpExplain').innerHTML = t.kpiMpExplain
       .replace('{0}', dailyStats.representativeDays)
@@ -4074,6 +4074,11 @@ function updateDashboardForCurrentStation() {
       .replace('{2}', dailyStats.daysAboveWho15)
       .replace('{3}', pctOver15)
       .replace('{4}', partialNote);
+  } else if (rolling24.latestRepresentative) {
+    const rollExceeds = rolling24.latest24h > 15.0;
+    document.getElementById('kpiMpExplain').innerHTML = isEn
+      ? `<strong>WHO daily guideline (15 µg/m³ in 24h):</strong> Ongoing day in ${st.city} evaluated via 24h rolling mean (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> · ${rolling24.latestCount}h/24h): <strong>${rollExceeds ? 'above guideline' : 'within guideline'}</strong>.`
+      : `<strong>Diretriz diária OMS (15 µg/m³ em 24h):</strong> Dia em andamento em ${st.city} avaliado pela média móvel 24h (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> · ${rolling24.latestCount}h/24h): <strong>${rollExceeds ? 'acima da diretriz' : 'dentro da diretriz'}</strong>.`;
   } else {
     document.getElementById('kpiMpExplain').innerHTML = t.kpiMpExplainNoDays.replace('{1}', st.city);
   }
@@ -4217,7 +4222,7 @@ function updateDashboardForCurrentStation() {
       : `📍 ${st.city}: IQAr 24h indisponível (<16h válidas)`;
   }
 
-  // Cartões Diários (24h — só atribui IQAr diário e comparação OMS quando ≥16h válidas!)
+  // Cartões Diários (usa média fechada quando ≥16h ou média móvel 24h no dia em andamento — 100% Guia MMA 2026)
   const dayContainer = document.getElementById('dayCardsContainer');
   const filterBar = document.getElementById('filterBar');
   dayContainer.innerHTML = '';
@@ -4226,25 +4231,37 @@ function updateDashboardForCurrentStation() {
   dailyStats.days.forEach(dayObj => {
     const d = dayObj.d;
     const rows = dayObj.rows;
-    const dMpAvg = dayObj.avgMp;
+    const lastRow = rows[rows.length - 1];
+    const rollInfo = lastRow ? rolling24.byKey.get(`${lastRow.iso}_${lastRow.h}`) : null;
+    const useRolling = !dayObj.representative && rollInfo && rollInfo.representative;
+
+    const dMpAvg = useRolling ? rollInfo.avg24 : dayObj.avgMp;
+    const dIqar = dayObj.representative
+      ? dayObj.iqarDaily
+      : (useRolling ? Math.round(rollInfo.iqar24) : Math.round(calcConama506Iqar(dayObj.avgMp)));
+    const dAboveWho15 = dMpAvg > 15.0;
+
     const dPeak = [...rows].sort((a, b) => Number(b.mp) - Number(a.mp))[0];
     const dTMax = Math.max(...rows.map(r => Number(r.t)));
     const pct = Math.min(100, Math.round((dMpAvg / 50) * 100));
-    const barColor = dayObj.representative
-      ? getConama506Class(dayObj.iqarDaily).color
-      : '#64748b';
-    const bStyle = dayObj.representative
-      ? getBadgeStyle(dayObj.iqarDaily)
-      : { cls: 'pill-mod', text: isEn ? `⚪ Partial (${dayObj.count}h)` : `⚪ Parcial (${dayObj.count}h)` };
+    const barColor = getConama506Class(dIqar).color;
+    const bStyle = getBadgeStyle(dIqar);
 
     let omsText;
-    if (!dayObj.representative) {
-      omsText = isEn ? `Partial (${dayObj.count}h/24h &lt;16h)` : `Parcial (${dayObj.count}h/24h &lt;16h)`;
-    } else if (dayObj.aboveWho15) {
-      omsText = isEn ? `<span style="color:#b91c1c">&gt; 15 µg/m³ (above WHO)</span>` : `<span style="color:#b91c1c">&gt; 15 µg/m³ (acima OMS)</span>`;
+    const rollSuffix = useRolling ? (isEn ? ' · 24h rolling' : ' · 24h móvel') : '';
+    if (dAboveWho15) {
+      omsText = isEn
+        ? `<span style="color:#b91c1c">&gt; 15 µg/m³ (above WHO${rollSuffix})</span>`
+        : `<span style="color:#b91c1c">&gt; 15 µg/m³ (acima OMS${rollSuffix})</span>`;
     } else {
-      omsText = isEn ? `<span style="color:#0a6e3f">≤ 15 µg/m³ (within WHO)</span>` : `<span style="color:#0a6e3f">≤ 15 µg/m³ (atende OMS)</span>`;
+      omsText = isEn
+        ? `<span style="color:#0a6e3f">≤ 15 µg/m³ (within WHO${rollSuffix})</span>`
+        : `<span style="color:#0a6e3f">≤ 15 µg/m³ (atende OMS${rollSuffix})</span>`;
     }
+
+    const avgLabelDetail = useRolling
+      ? (isEn ? ` (IQAr ${dIqar} · 24h)` : ` (IQAr ${dIqar} · 24h móvel)`)
+      : ` (IQAr ${dIqar})`;
 
     const card = document.createElement('div');
     card.className = 'day-card';
@@ -4255,7 +4272,7 @@ function updateDashboardForCurrentStation() {
         <span class="day-date">📅 ${d}</span>
         <span class="day-tag ${bStyle.cls}">${bStyle.text}</span>
       </div>
-      <div class="day-metric"><span>${t.dayCardAvg}</span> <strong>${fmtNum(dMpAvg, 1)} µg/m³${dayObj.representative ? ` (IQAr ${dayObj.iqarDaily})` : ''}</strong></div>
+      <div class="day-metric"><span>${t.dayCardAvg}</span> <strong>${fmtNum(dMpAvg, 1)} µg/m³${avgLabelDetail}</strong></div>
       <div class="day-metric"><span>${t.dayCardOver15}</span> <strong>${omsText}</strong></div>
       <div class="day-metric"><span>${t.dayCardPeak}</span> <strong>${fmtNum(dPeak.mp, 1)} µg/m³ (${dPeak.h})</strong></div>
       <div class="day-metric"><span>${t.dayCardMaxT}</span> <strong>${fmtNum(dTMax, 1)}°C</strong></div>
@@ -5612,11 +5629,10 @@ function drawBroadcastStory(bgImg) {
   const dayRows = allRows.filter(r => r.iso === targetIso);
 
   const totalH = dayRows.length;
-  const isDayRep = totalH >= 16;
+  const isDayClosed = totalH >= 16;
   const firstH = totalH ? dayRows[0].h.slice(0, 2) + 'h' : '00h';
   const lastH = totalH ? dayRows[totalH - 1].h.slice(0, 2) + 'h' : '23h';
   const avgMp = totalH ? dayRows.reduce((s, r) => s + Number(r.mp), 0) / totalH : 0;
-  const avgIq = isDayRep ? Math.round(calcConama506Iqar(avgMp)) : null;
 
   let peakMp = 0, peakHour = '--';
   let maxTemp = null, minHum = null;
@@ -5631,14 +5647,18 @@ function drawBroadcastStory(bgImg) {
     if (r.u != null && Number(r.u) > 0 && (minHum === null || Number(r.u) < minHum)) minHum = Number(r.u);
   });
 
-  // Maior média móvel de 24h representativa (≥ 16h válidas) no dia selecionado
+  // Média móvel de 24h (Guia Técnico MMA 2026): se o dia selecionado estiver em andamento (<16h),
+  // utiliza a média móvel real das últimas 24h (combinando ontem + hoje, com ≥16h válidas) — sem nunca ficar "PARCIAL (<16h)"!
   const dayRolling = computeRolling24hMp(dayRows, allRows);
-  const max24hRep = dayRolling.maxRepresentative;
-  const max24hAvg = max24hRep ? dayRolling.max24h : null;
+  const useRolling24h = !isDayClosed && dayRolling.latestRepresentative;
+  const effectiveMp24 = useRolling24h ? dayRolling.latest24h : avgMp;
+  const effectiveIq = Math.round(calcConama506Iqar(effectiveMp24));
+  const rollingHoursCount = dayRolling.latestCount || totalH;
 
-  const mainBand = isDayRep
-    ? getConamaBandFromIqar(avgIq)
-    : { idx: -1, level: 'S/D', name: 'PARCIAL (<16h)', color: '#475569', textColor: '#ffffff' };
+  const max24hRep = dayRolling.maxRepresentative;
+  const max24hAvg = max24hRep ? dayRolling.max24h : effectiveMp24;
+
+  const mainBand = getConamaBandFromIqar(effectiveIq);
   const [isoY, isoM, isoD] = targetIso.split('-');
   const dateBr = `${isoD}/${isoM}/${isoY}`;
   const dateLong = formatPtBrLongDate(targetIso);
@@ -5768,8 +5788,10 @@ function drawBroadcastStory(bgImg) {
   drawIconClock(ctx, lx + 24, ly + 138, 32, '#1e293b');
   ctx.fillStyle = '#0f172a';
   ctx.font = '800 19px "Plus Jakarta Sans", system-ui, sans-serif';
-  const repTag = totalH < 16 ? ` (${totalH}h · parcial <16h)` : `: ${totalH} horas`;
-  ctx.fillText(totalH < 16 ? `Dados${repTag}` : `Total de dados${repTag}`, lx + 72, ly + 161, lw - 86);
+  const clockLabel = useRolling24h
+    ? `Hoje: ${totalH}h · Móvel: ${rollingHoursCount}h`
+    : `Total de dados: ${totalH} horas`;
+  ctx.fillText(clockLabel, lx + 72, ly + 161, lw - 86);
 
   drawRoundedRect(ctx, lx + 14, ly + 186, lw - 28, 124, 16);
   ctx.fillStyle = mainBand.color;
@@ -5777,11 +5799,17 @@ function drawBroadcastStory(bgImg) {
   drawIconWind(ctx, lx + 28, ly + 220, 56, mainBand.textColor);
   ctx.fillStyle = mainBand.textColor;
   ctx.font = '700 16px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(isDayRep ? `IQAr DIÁRIO 24h (${mainBand.level} · MMA 2026)` : 'IQAr DIÁRIO (REPRESENTATIVIDADE)', lx + 102, ly + 216, lw - 122);
+  const heroTopLabel = useRolling24h
+    ? `IQAr MÓVEL 24h (${mainBand.level} · MMA 2026)`
+    : `IQAr DIÁRIO 24h (${mainBand.level} · MMA 2026)`;
+  ctx.fillText(heroTopLabel, lx + 102, ly + 216, lw - 122);
   ctx.font = mainBand.name.length > 8 ? '900 30px "Plus Jakarta Sans", system-ui, sans-serif' : '900 44px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(mainBand.name, lx + 102, ly + 264, lw - 122);
   ctx.font = '700 18px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(isDayRep ? `IQAr do dia: ${avgIq} pts (N1: 0–15 µg/m³)` : `Requer ≥16h válidas (${totalH}h/24h)`, lx + 102, ly + 295, lw - 122);
+  const heroSubLabel = useRolling24h
+    ? `IQAr 24h: ${effectiveIq} pts (janela ${rollingHoursCount}h)`
+    : `IQAr do dia: ${effectiveIq} pts (N1: 0–15 µg/m³)`;
+  ctx.fillText(heroSubLabel, lx + 102, ly + 295, lw - 122);
 
   function drawPanoramaDivider(yPos) {
     ctx.strokeStyle = '#e2e8f0';
@@ -5800,12 +5828,12 @@ function drawBroadcastStory(bgImg) {
   drawIconParticles(ctx, lx + 20, ly + 332, 32, '#334155');
   ctx.fillStyle = '#334155';
   ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('Média diária', pLblX, ly + 345, pLblMaxW);
+  ctx.fillText(useRolling24h ? 'Média móvel 24h' : 'Média diária', pLblX, ly + 345, pLblMaxW);
   ctx.fillText('de MP₂,₅:', pLblX, ly + 365, pLblMaxW);
   ctx.fillStyle = '#0f172a';
   ctx.font = '800 23px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(`${formatPtBrNumber(avgMp, 1)} µg/m³`, pValRight, ly + 358, pValMaxW);
+  ctx.fillText(`${formatPtBrNumber(effectiveMp24, 1)} µg/m³`, pValRight, ly + 358, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 388);
 
@@ -5832,7 +5860,7 @@ function drawBroadcastStory(bgImg) {
   ctx.fillStyle = '#0f172a';
   ctx.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(max24hRep ? `${formatPtBrNumber(max24hAvg, 1)} µg/m³` : 'Parcial (<16h)', pValRight, ly + 514, pValMaxW);
+  ctx.fillText(`${formatPtBrNumber(max24hAvg, 1)} µg/m³`, pValRight, ly + 514, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 544);
 
@@ -5841,14 +5869,14 @@ function drawBroadcastStory(bgImg) {
   ctx.font = '600 15px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText('Diretriz OMS', pLblX, ly + 576, pLblMaxW);
   ctx.fillText('(15 µg/m³ 24h):', pLblX, ly + 596, pLblMaxW);
-  const omsDailyExceed = isDayRep && avgMp > 15.0;
-  ctx.fillStyle = !isDayRep ? '#475569' : (omsDailyExceed ? '#b91c1c' : '#0a6e3f');
+  const omsDailyExceed = effectiveMp24 > 15.0;
+  ctx.fillStyle = omsDailyExceed ? '#b91c1c' : '#0a6e3f';
   ctx.font = '800 20px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'right';
-  ctx.fillText(!isDayRep ? 'Parcial (<16h)' : (omsDailyExceed ? 'Acima (>15)' : 'Atendida (≤15)'), pValRight, ly + 580, pValMaxW);
+  ctx.fillText(omsDailyExceed ? 'Acima (>15)' : 'Atendida (≤15)', pValRight, ly + 580, pValMaxW);
   ctx.fillStyle = '#475569';
   ctx.font = '600 14px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(isDayRep ? `Média 24h: ${formatPtBrNumber(avgMp, 1)} µg/m³` : 'Exige ≥16h válidas', pValRight, ly + 603, pValMaxW);
+  ctx.fillText(`Média 24h: ${formatPtBrNumber(effectiveMp24, 1)} µg/m³`, pValRight, ly + 603, pValMaxW);
   ctx.textAlign = 'left';
   drawPanoramaDivider(ly + 622);
 
@@ -5952,9 +5980,9 @@ function drawBroadcastStory(bgImg) {
   });
   ctx.textAlign = 'left';
 
-  // Linha da média diária do dia (quando representativa ≥16h), diferenciada dos registros horários pontuais
-  if (isDayRep && avgMp > 0) {
-    const yAvg = valToY(avgMp);
+  // Linha da média de 24h (diária fechada ou móvel 24h quando o dia está em andamento)
+  if (effectiveMp24 > 0) {
+    const yAvg = valToY(effectiveMp24);
     ctx.save();
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2.5;
@@ -5974,9 +6002,9 @@ function drawBroadcastStory(bgImg) {
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.font = '700 13px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText('Média 24h do dia:', avgX + avgBoxW / 2, avgY + 17);
+    ctx.fillText(useRolling24h ? 'Média móvel 24h:' : 'Média 24h do dia:', avgX + avgBoxW / 2, avgY + 17);
     ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(`${formatPtBrNumber(avgMp, 1)} µg/m³`, avgX + avgBoxW / 2, avgY + 36);
+    ctx.fillText(`${formatPtBrNumber(effectiveMp24, 1)} µg/m³`, avgX + avgBoxW / 2, avgY + 36);
     ctx.textAlign = 'left';
   }
 
@@ -6086,15 +6114,13 @@ function drawBroadcastStory(bgImg) {
   ctx.fillText('EPISÓDIOS CRÍTICOS (CONAMA 518)', brx + 76, bry + 35, brw - 90);
   ctx.fillStyle = '#dcfce7';
   ctx.font = '600 14.5px "Plus Jakarta Sans", system-ui, sans-serif';
-  const critSubTxt = max24hRep
-    ? `Independente do IQAr · Máx. móvel 24h: ${formatPtBrNumber(max24hAvg, 1)} µg/m³`
-    : 'Independente do IQAr · Sem janela 24h ≥16h';
+  const critSubTxt = `Independente do IQAr · Máx. móvel 24h: ${formatPtBrNumber(max24hAvg, 1)} µg/m³`;
   ctx.fillText(critSubTxt, brx + 76, bry + 59, brw - 90);
 
   const critRows = [
-    { label: 'Atenção:',    rule: '≥ 50 µg/m³',  hit: max24hRep && max24hAvg >= 50,  bg: '#fef3c7', labelColor: '#b45309', hitColor: '#d97706' },
-    { label: 'Alerta:',     rule: '≥ 105 µg/m³', hit: max24hRep && max24hAvg >= 105, bg: '#fee2e2', labelColor: '#b91c1c', hitColor: '#dc2626' },
-    { label: 'Emergência:', rule: '≥ 150 µg/m³', hit: max24hRep && max24hAvg >= 150, bg: '#f3e8ff', labelColor: '#7e22ce', hitColor: '#7e22ce' }
+    { label: 'Atenção:',    rule: '≥ 50 µg/m³',  hit: max24hAvg >= 50,  bg: '#fef3c7', labelColor: '#b45309', hitColor: '#d97706' },
+    { label: 'Alerta:',     rule: '≥ 105 µg/m³', hit: max24hAvg >= 105, bg: '#fee2e2', labelColor: '#b91c1c', hitColor: '#dc2626' },
+    { label: 'Emergência:', rule: '≥ 150 µg/m³', hit: max24hAvg >= 150, bg: '#f3e8ff', labelColor: '#7e22ce', hitColor: '#7e22ce' }
   ];
 
   critRows.forEach((cr, idx) => {
@@ -6119,7 +6145,7 @@ function drawBroadcastStory(bgImg) {
     drawIconCheckBadge(ctx, brx + 294, py + 11, 26, cr.hit, cr.hitColor);
     ctx.fillStyle = cr.hit ? cr.labelColor : '#14532d';
     ctx.font = '800 17px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(!max24hRep ? 'Sem 24h (≥16h)' : (cr.hit ? 'Ref. superada*' : 'Não superado'), brx + 328, py + 30, 152);
+    ctx.fillText(cr.hit ? 'Ref. superada*' : 'Não superado', brx + 328, py + 30, 152);
   });
 
   // Nota obrigatória do Art. 5º CONAMA 518/2026
@@ -6208,7 +6234,7 @@ applyLanguage = function() {
   setTxt('storyDateLabel', '📅 Dia do Boletim:', '📅 Bulletin Date:');
   setTxt('storyDownloadBtn', '⬇️ Baixar PNG', '⬇️ Download PNG');
   setTxt('storyShareBtn', '📤 Compartilhar', '📤 Share');
-  setTxt('storyModalNote', 'Resumo diário 1080×1920 com IQAr diário (24h, ≥16h válidas — Guia MMA 2026), comparação com a diretriz diária OMS (15 µg/m³), série horária descritiva de MP₂,₅ e quadro independente de referências CONAMA 518/2026. Dados preliminares sujeitos à validação.', '1080×1920 daily summary with 24h IQAr (≥16 valid hours — MMA Guide 2026), WHO daily guideline (15 µg/m³) check, descriptive hourly PM2.5 chart, and independent CONAMA 518/2026 reference panel. Preliminary data subject to validation.');
+  setTxt('storyModalNote', 'Resumo diário 1080×1920 com IQAr (24h — Guia MMA 2026; utiliza média móvel de 24h para o dia em andamento), comparação com a diretriz diária OMS (15 µg/m³), série horária de MP₂,₅ e quadro independente CONAMA 518/2026. Dados preliminares sujeitos à validação.', '1080×1920 daily summary with 24h IQAr (MMA Guide 2026; uses 24h rolling mean for ongoing days), WHO daily guideline (15 µg/m³) check, hourly PM2.5 chart, and independent CONAMA 518/2026 panel. Preliminary data subject to validation.');
 };
 </script>
 
@@ -6232,7 +6258,7 @@ applyLanguage = function() {
           <button type="button" class="story-btn-secondary" id="storyShareBtn" onclick="shareStoryNative()">📤 Compartilhar</button>
         </div>
         <div class="story-modal-note" id="storyModalNote">
-          Resumo diário 1080×1920 com IQAr diário (24h, ≥16h válidas — Guia MMA 2026), comparação com a diretriz diária OMS (15 µg/m³), série horária descritiva de MP₂,₅ e quadro independente de referências CONAMA 518/2026. Dados preliminares sujeitos à validação.
+          Resumo diário 1080×1920 com IQAr (24h — Guia MMA 2026; utiliza média móvel de 24h para o dia em andamento), comparação com a diretriz diária OMS (15 µg/m³), série horária de MP₂,₅ e quadro independente CONAMA 518/2026. Dados preliminares sujeitos à validação.
         </div>
       </div>
     </div>

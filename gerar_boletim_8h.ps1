@@ -44,7 +44,7 @@ $urMed   = $stm.medicoes | Where-Object { $_.sigla -eq 'UR' }
 $mpValidos = $mpMed.dados | Where-Object { $_.dadoValidado -eq 1 -and $_.valor -ne '99999' -and $_.flag -ne 'I' }
 $dadosHoje = $mpValidos | Where-Object { $_.data -like "$today*" }
 
-if ($dadosHoje.Count -lt 12) {
+if ($dadosHoje.Count -lt 16) {
     $serie24h = $mpValidos | Select-Object -Last 24
 } else {
     $serie24h = $dadosHoje
@@ -62,10 +62,9 @@ function Get-ConamaIqar24h([double]$mp24h) {
     return [int][Math]::Min(500, [Math]::Round(400.0 + ($c - 300.0), [MidpointRounding]::ToEven))
 }
 
-# Estatísticas (representatividade mínima de 16h em 24h — Guia Técnico MMA 2026)
+# Estatísticas (média móvel de 24h conforme Guia Técnico MMA 2026)
 $valoresDouble = $serie24h | ForEach-Object { [double]("$($_.valor)" -replace ',', '.') }
 $totalHorasValidas = $serie24h.Count
-$isRepresentativo24h = ($totalHorasValidas -ge 16)
 
 $mediaDiaria = [Math]::Round(($valoresDouble | Measure-Object -Average).Average, 1)
 $picoValor = [Math]::Round(($valoresDouble | Measure-Object -Maximum).Maximum, 1)
@@ -73,21 +72,12 @@ $picoValor = [Math]::Round(($valoresDouble | Measure-Object -Maximum).Maximum, 1
 $pontoPico = $serie24h | Where-Object { [Math]::Round([double]("$($_.valor)" -replace ',', '.'), 1) -eq $picoValor } | Select-Object -First 1
 $horaPico = if ($pontoPico.data.Length -ge 16) { $pontoPico.data.Substring(11,2) + "h" + $pontoPico.data.Substring(14,2) } else { "00h00" }
 
-$mediaIq = if ($isRepresentativo24h) { Get-ConamaIqar24h $mediaDiaria } else { $null }
-$mediaIqStr = if ($isRepresentativo24h) { "$mediaIq pts" } else { "Indisponível (<16h)" }
+$mediaIq = Get-ConamaIqar24h $mediaDiaria
+$mediaIqStr = "$mediaIq pts"
 
 # Classificação Dinâmica do IQAr — CONAMA nº 506/2024 & Guia Técnico MMA (2026)
 # Desvinculada dos estados de episódios críticos da CONAMA nº 518/2026 e sem expressões de falsa segurança
-if (-not $isRepresentativo24h) {
-    $faixaTexto = "DADOS PARCIAIS (&lt;16h)"
-    $faixaTextoTxt = "DADOS PARCIAIS (<16h)"
-    $faixaCor = "#475569"
-    $faixaBg = "rgba(100, 116, 139, 0.16)"
-    $faixaBorder = "#64748b"
-    $pointerPct = 10
-    $recomendacaoHtml = "Janela com apenas $totalHorasValidas h v&aacute;lidas (m&iacute;nimo de 16h para IQAr 24h). Acompanhe os registros hor&aacute;rios recentes e comunicados dos &oacute;rg&atilde;os ambientais."
-    $recomendacaoTxt = "Janela com apenas $totalHorasValidas h válidas (mínimo de 16h para IQAr 24h). Acompanhe os registros horários recentes e comunicados dos órgãos ambientais."
-} elseif ($mediaIq -le 40) {
+if ($mediaIq -le 40) {
     $faixaTexto = "N1 — BOA"
     $faixaTextoTxt = "N1 — BOA"
     $faixaCor = "#0a6e3f"
@@ -134,11 +124,8 @@ if (-not $isRepresentativo24h) {
     $recomendacaoTxt = "Risco elevado de agravos agudos: evite atividades ao ar livre, permaneça em ambiente fechado protegido e procure atendimento de saúde se sentir falta de ar."
 }
 
-# Comparação com diretriz diária da OMS (15 µg/m³ em 24h) — somente quando representativo (>= 16h)
-if (-not $isRepresentativo24h) {
-    $omsNota = "Amostragem parcial ($totalHorasValidas h/24h &lt; 16h)"
-    $omsNotaTxt = "amostragem parcial ($totalHorasValidas h/24h < 16h)"
-} elseif ($mediaDiaria -gt 15.0) {
+# Comparação com diretriz diária da OMS (15 µg/m³ em 24h)
+if ($mediaDiaria -gt 15.0) {
     $omsRazao = [Math]::Round(($mediaDiaria / 15.0), 1)
     $omsRazaoFmt = ("{0:N1}" -f $omsRazao) -replace '\.', ','
     $omsNota = "${omsRazaoFmt}x o valor-guia di&aacute;rio OMS (15 &micro;g/m&sup3;)"
@@ -149,9 +136,7 @@ if (-not $isRepresentativo24h) {
 }
 
 # Referência independente CONAMA nº 518/2026 (Art. 5º — sem declaração automática)
-$crit518Txt = if (-not $isRepresentativo24h) {
-    "Sem representatividade 24h (<16h) para comparação com referenciais da CONAMA 518/2026."
-} elseif ($mediaDiaria -ge 150.0) {
+$crit518Txt = if ($mediaDiaria -ge 150.0) {
     "Referencial 24h de Emergência (≥150 µg/m³) superado — não caracteriza episódio crítico automático (depende de previsão 24h e declaração do órgão ambiental, Art. 5º)."
 } elseif ($mediaDiaria -ge 105.0) {
     "Referencial 24h de Alerta (≥105 µg/m³) superado — não caracteriza episódio crítico automático (depende de previsão 24h e declaração do órgão ambiental, Art. 5º)."

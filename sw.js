@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fioares-pwa-v11';
+const CACHE_NAME = 'fioares-pwa-v12';
 const ASSETS = [
   './',
   './index.html',

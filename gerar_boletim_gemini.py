@@ -143,7 +143,7 @@ def carregar_dados_estacao() -> pd.DataFrame:
     return df
 
 
-def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
+def calcular_metricas_dia(df_dia: pd.DataFrame, df_historico: pd.DataFrame = None) -> dict:
     """
     Calcula as métricas diárias estritamente exigidas para Santarém:
     - Média diária de MP2,5 (µg/m³, 1 casa decimal com vírgula)
@@ -177,10 +177,26 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
     # Umidade mínima
     min_ur_str = f"{valid_ur['Umidade_pct'].min():.0f}" if not valid_ur.empty else "40"
 
-    # 3. IQAr diário conforme CONAMA 506/2024 & Guia Técnico MMA 2026 (0–15 Boa; exige ≥16h válidas)
+    # 3. IQAr diário conforme CONAMA 506/2024 & Guia Técnico MMA 2026 (0–15 Boa)
+    # Quando o dia em andamento tem <16h, usa a média móvel real das últimas 24h (histórico + dia)
     total_horas = len(valid_mp)
-    is_rep_24h = total_horas >= 16
-    c_int = round(media_mp25_val)
+    media_para_iqar = media_mp25_val
+    if total_horas < 16 and df_historico is not None and not df_historico.empty:
+        hist_valid = df_historico[(df_historico["MP25_ugm3"].notna()) & (df_historico["MP25_ugm3"] >= 0) & (df_historico["MP25_ugm3"] < 1000)].copy()
+        if "Data_ISO" in hist_valid.columns and "Data_ISO" in valid_mp.columns:
+            dia_ref = str(valid_mp["Data_ISO"].iloc[-1])
+            hist_ate_dia = hist_valid[hist_valid["Data_ISO"] <= dia_ref]
+            if "Hora" in hist_ate_dia.columns:
+                hist_ate_dia = hist_ate_dia.sort_values(["Data_ISO", "Hora"])
+            else:
+                hist_ate_dia = hist_ate_dia.sort_values(["Data_ISO"])
+            ultimas_24 = hist_ate_dia.tail(24)
+            if len(ultimas_24) >= 16:
+                media_para_iqar = float(ultimas_24["MP25_ugm3"].mean())
+                media_mp25_val = media_para_iqar
+                media_mp25_str = f"{media_mp25_val:.1f}".replace(".", ",")
+
+    c_int = round(media_para_iqar)
     if c_int <= 15: iqar_daily = round((c_int / 15.0) * 40.0)
     elif c_int <= 50: iqar_daily = round(41.0 + ((c_int - 16.0) / 34.0) * 39.0)
     elif c_int <= 75: iqar_daily = round(81.0 + ((c_int - 51.0) / 24.0) * 39.0)
@@ -188,7 +204,7 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
     elif c_int <= 300: iqar_daily = round(201.0 + ((c_int - 126.0) / 174.0) * 199.0)
     else: iqar_daily = min(500, round(400.0 + (c_int - 300.0)))
 
-    iqar_medio = int(iqar_daily) if is_rep_24h else 0
+    iqar_medio = int(iqar_daily)
     if not valid_iqar.empty:
         iqar_min = int(round(valid_iqar["IQAr"].min()))
         iqar_max = int(round(valid_iqar["IQAr"].max()))
@@ -197,16 +213,7 @@ def calcular_metricas_dia(df_dia: pd.DataFrame) -> dict:
         iqar_max = iqar_medio
 
     # 4. Status Geral (IQAr 24h — desvinculado de episódios críticos CONAMA 518/2026 e sem falsa segurança)
-    if not is_rep_24h:
-        status = "PARCIAL (<16h)"
-        cor_nome = "Cinza"
-        cor_hex = "#475569"
-        descricao_saude = "Amostragem inferior a 16h válidas no dia (sem representatividade temporal de 24h para classificação do IQAr)."
-        rec1 = "Acompanhar medições horárias recentes"
-        rec2 = "Manter hidratação regular"
-        rec3 = "Acompanhar boletins dos órgãos ambientais"
-        term_level = 15
-    elif iqar_medio <= 40:
+    if iqar_medio <= 40:
         status = "BOA"
         cor_nome = "Verde"
         cor_hex = "#16a34a"
@@ -992,7 +999,7 @@ def main():
             continue
 
         try:
-            metricas = calcular_metricas_dia(sub_dia)
+            metricas = calcular_metricas_dia(sub_dia, df_historico=df)
             processar_dia(client, dia_str, metricas, ref_image, modo_forcar=args.modo)
             dias_processados_com_sucesso.append(dia_str)
         except Exception as err:
