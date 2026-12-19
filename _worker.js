@@ -1,3 +1,26 @@
+/*! © 2026 Diego Gomes Simões (Digão Gomes) · Rede FioAres Brasil · Lei 9.609/1998 · edge-rev: m9k4-w7v2 */
+const EDGE_BUILD_TAG = 'm9k4-w7v2';
+
+const ALLOWED_PROXY_HOSTS = new Set([
+  'airqualitystmufopa.pages.dev',
+  'localhost',
+  '127.0.0.1'
+]);
+
+function isAllowedProxyOrigin(rawUrl, requestUrl) {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.origin === requestUrl.origin) return true;
+    const host = parsed.hostname.toLowerCase();
+    if (ALLOWED_PROXY_HOSTS.has(host)) return true;
+    if (host.endsWith('.airqualitystmufopa.pages.dev')) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 const CLIENT_ALLOWED_EVENTS = new Set([
   'page_view',
   'page_view_3d',
@@ -308,7 +331,10 @@ export default {
 
       return new Response(null, {
         status: 204,
-        headers: { 'Cache-Control': 'no-store' }
+        headers: {
+          'Cache-Control': 'no-store',
+          'X-Telemetry-Build': EDGE_BUILD_TAG
+        }
       });
     }
 
@@ -319,16 +345,40 @@ export default {
       return handleMetricsSummary(request, env, url);
     }
 
-    // Proxy para a API FioAres Fiocruz (evita CORS e encaminha direto à API Oficial)
+    // Proxy para a API FioAres Fiocruz (restrito ao domínio oficial para bloquear hotlink/clones)
     if (url.pathname.startsWith('/api-fioares/')) {
+      const reqOrigin = request.headers.get('Origin') || '';
+      const reqReferer = request.headers.get('Referer') || '';
+      const fetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+
+      const originBlocked = Boolean(reqOrigin) && !isAllowedProxyOrigin(reqOrigin, url);
+      const refererBlocked = Boolean(reqReferer) && !isAllowedProxyOrigin(reqReferer, url);
+      const crossSiteBlocked = fetchSite === 'cross-site' && !isAllowedProxyOrigin(reqOrigin || reqReferer, url);
+
+      if (originBlocked || refererBlocked || crossSiteBlocked) {
+        return new Response(JSON.stringify({ error: 'Acesso ao proxy restrito ao portal oficial.' }), {
+          status: 403,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'Vary': 'Origin',
+            'X-Telemetry-Build': EDGE_BUILD_TAG
+          }
+        });
+      }
+
+      const allowOrigin = reqOrigin && isAllowedProxyOrigin(reqOrigin, url) ? reqOrigin : url.origin;
+
       if (request.method === 'OPTIONS') {
         return new Response(null, {
           status: 204,
           headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-            'Access-Control-Allow-Headers': '*',
+            'Access-Control-Allow-Origin': allowOrigin,
+            'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Accept',
             'Access-Control-Max-Age': '86400',
+            'Vary': 'Origin',
+            'X-Telemetry-Build': EDGE_BUILD_TAG
           }
         });
       }
@@ -360,9 +410,11 @@ export default {
           status: response.status,
           headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Origin': allowOrigin,
             'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
-            'Access-Control-Allow-Headers': '*',
+            'Access-Control-Allow-Headers': 'Content-Type, Accept',
+            'Vary': 'Origin',
+            'X-Telemetry-Build': EDGE_BUILD_TAG,
             'Cache-Control': response.ok ? 'public, max-age=60, s-maxage=60' : 'no-store'
           }
         });
@@ -371,7 +423,9 @@ export default {
           status: 502,
           headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            'Access-Control-Allow-Origin': '*'
+            'Access-Control-Allow-Origin': allowOrigin,
+            'Vary': 'Origin',
+            'X-Telemetry-Build': EDGE_BUILD_TAG
           }
         });
       }
@@ -387,6 +441,7 @@ export default {
       newHeaders.set('Access-Control-Allow-Origin', '*');
       newHeaders.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
       newHeaders.set('Content-Type', 'text/csv; charset=utf-8');
+      newHeaders.set('X-Telemetry-Build', EDGE_BUILD_TAG);
       return new Response(assetResponse.body, {
         status: assetResponse.status,
         headers: newHeaders
@@ -400,6 +455,7 @@ export default {
     secHeaders.set('X-Frame-Options', 'SAMEORIGIN');
     secHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     secHeaders.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    secHeaders.set('X-Telemetry-Build', EDGE_BUILD_TAG);
     return new Response(assetResponse.body, {
       status: assetResponse.status,
       headers: secHeaders
