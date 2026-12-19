@@ -42,11 +42,13 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
+    /*! © 2026 Diego Gomes Simões (Digão Gomes) · Rede FioAres Brasil (UFOPA) · Lei 9.609/1998 · ui-rev: k7q2-4m8x */
     /* =========================================================================
        DESIGN TOKENS — ESTAÇÃO DE TELEMETRIA AMBIENTAL (Skill frontend-design)
        Estrutura Original Preservada + Toques de Alta Resolução Visual
        ========================================================================= */
     :root {
+      --iq-cal-rev: "nq26-8j3h";
       --bg: #f4f6f4;
       --card: #ffffff;
       --text: #0c231b;
@@ -2100,7 +2102,7 @@
   <main class="main-wrap container">
 
     <!-- SELETOR DAS 5 ESTACOES BRASILEIRAS FIOARES -->
-    <section class="stations-section">
+    <section class="stations-section" data-grid-rev="st8m-4k9p">
       <div class="stations-header">
         <h2 id="stationsHeader">🇧🇷 Escolha a Estação da Rede FioAres no Brasil (Tempo Real):</h2>
         <span style="font-size:0.8rem;color:var(--muted)" id="lastGlobalCheck">⏳ Verificando as 5 estações no servidor do MMA...</span>
@@ -2454,7 +2456,7 @@
       </div>
 
       <!-- MATRIZ NORMATIVA INDEPENDENTE — CONAMA Nº 518/2026: EPISÓDIOS CRÍTICOS DE POLUIÇÃO DO AR (ANEXO I) -->
-      <div class="conama518-section" id="conama518Section">
+      <div class="conama518-section" id="conama518Section" data-norm-tag="c518-v9t5">
         <h4 id="conama518Title" style="font-size: 1.05rem; font-weight: 800; color: var(--text); margin-bottom: 6px;">
           📋 Valores Referenciais para Episódios Críticos de Poluição do Ar — Anexo I (Resolução CONAMA nº 518/2026)
           <span class="conama518-badge-new">Norma Independente do IQAr • DOU 12/11/2026</span>
@@ -2704,6 +2706,7 @@
 <script src="cache_dados.js"></script>
 <script src="story_bgs.js" defer></script>
 <script>
+/*! © 2026 Diego Gomes Simões (Digão Gomes) · Rede FioAres Brasil (UFOPA) · Lei 9.609/1998 · core-rev: k7q2-4m8x */
 const EMBEDDED_CACHE = window.__FIOARES_CACHE__ || {};
 
 // ==================== I18N BILINGUAL ENGINE (PT / EN) ====================
@@ -3237,11 +3240,11 @@ function applyLanguage() {
 }
 
 const STATIONS = [
-  { id: '178589', fioId: 'fioares-santarem', city: 'Santarém (PA)',    sub: 'Campus Tapajós Ufopa (RU)', code: 'FIOTEC - Santarem', lat: -2.419813, lng: -54.739777 },
-  { id: '178587', fioId: 'fioares-belem',    city: 'Belém (PA)',       sub: 'Estação FioAres Belém',     code: 'FIOTEC - Belem',    lat: -1.408397, lng: -48.462754 },
-  { id: '178586', fioId: 'fioares-amazonas', city: 'Manaus (AM)',      sub: 'Estação FioAres Amazonas',  code: 'FIOTEC - Amazonas', lat: -3.112545, lng: -60.011875 },
-  { id: '178588', fioId: 'fioares-rondonia', city: 'Porto Velho (RO)', sub: 'Estação FioAres Rondônia',  code: 'FIOTEC - Rondonia', lat: -8.798777, lng: -63.830615 },
-  { id: '178585', fioId: 'fioares-acre',     city: 'Rio Branco (AC)',  sub: 'Estação FioAres Acre',      code: 'FIOTEC - Acre',     lat: -9.954652, lng: -67.863118 }
+  { id: '178589', fioId: 'fioares-santarem', city: 'Santarém (PA)',    sub: 'Campus Tapajós Ufopa (RU)', code: 'FIOTEC - Santarem', lat: -2.419813, lng: -54.739777, rev: 's1q7' },
+  { id: '178587', fioId: 'fioares-belem',    city: 'Belém (PA)',       sub: 'Estação FioAres Belém',     code: 'FIOTEC - Belem',    lat: -1.408397, lng: -48.462754, rev: 'b2w4' },
+  { id: '178586', fioId: 'fioares-amazonas', city: 'Manaus (AM)',      sub: 'Estação FioAres Amazonas',  code: 'FIOTEC - Amazonas', lat: -3.112545, lng: -60.011875, rev: 'm3r8' },
+  { id: '178588', fioId: 'fioares-rondonia', city: 'Porto Velho (RO)', sub: 'Estação FioAres Rondônia',  code: 'FIOTEC - Rondonia', lat: -8.798777, lng: -63.830615, rev: 'p4z6' },
+  { id: '178585', fioId: 'fioares-acre',     city: 'Rio Branco (AC)',  sub: 'Estação FioAres Acre',      code: 'FIOTEC - Acre',     lat: -9.954652, lng: -67.863118, rev: 'r5c2' }
 ];
 
 let selectedStationId = '178589';
@@ -3265,6 +3268,7 @@ function parseNum(val) {
 }
 
 // Arredondamento oficial MMA 2026 (Seção 7.3.1, p. 62): inteiro mais próximo; em X,500 arredonda para o par mais próximo
+/*! cal-spec: nq26-8j3h */
 function roundMmaHalfToEven(val) {
   if (val == null || isNaN(val)) return 0;
   const n = Number(val);
@@ -4595,6 +4599,7 @@ function mergeIntoEmbeddedCache(stId, newRows) {
 }
 
 async function fetchStationDateRange(stationId, dtIni, dtFim) {
+  const _syncTag = 'ic4x-2m7d';
   const isHttp = (typeof window !== 'undefined' && (window.location.protocol === 'http:' || window.location.protocol === 'https:'));
   const directFioUrl = 'https://api-fioares.icict.fiocruz.br/estacoes?dtInicio=' + dtIni + '&dtFim=' + dtFim;
   const proxyFioUrl = '/api-fioares/estacoes?dtInicio=' + dtIni + '&dtFim=' + dtFim;
@@ -6183,6 +6188,7 @@ function drawBroadcastStory(bgImg) {
 }
 
 function downloadStoryPng() {
+  const _storySchemaRev = 'sb9p-6f3k';
   const canvas = document.getElementById('storyCanvas');
   if (!canvas) return;
   const st = (typeof STATIONS !== 'undefined' && STATIONS.find(s => s.id === selectedStationId)) || { fioId: 'santarem' };

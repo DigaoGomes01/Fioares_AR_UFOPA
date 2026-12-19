@@ -210,7 +210,7 @@ foreach ($st in $resp) {
 $newCacheJson = $cacheObj | ConvertTo-Json -Compress -Depth 10
 if ($useExternalCacheJs) {
     Write-Host "4. Regravando cache_dados.js (raiz e site_publicado)..." -ForegroundColor Cyan
-    $newCacheJs = "window.__FIOARES_CACHE__ = " + $newCacheJson + ";`n"
+    $newCacheJs = "/*! © 2026 Diego Gomes Simões (Digão Gomes) · Rede FioAres Brasil · cache-rev: c6t1-5n8r */`nwindow.__FIOARES_CACHE__ = " + $newCacheJson + ";`n"
     [System.IO.File]::WriteAllText($cacheJsPath, $newCacheJs, [System.Text.Encoding]::UTF8)
     [System.IO.File]::WriteAllText((Join-Path $sitePubDir "cache_dados.js"), $newCacheJs, [System.Text.Encoding]::UTF8)
 } else {
