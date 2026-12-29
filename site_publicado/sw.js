@@ -1,5 +1,5 @@
 /*! © 2026 Diego Gomes Simões (Digão Gomes) · Rede FioAres Brasil · Lei 9.609/1998 · sw-rev: p4x9-3l8m */
-const CACHE_NAME = 'fioares-pwa-v14';
+const CACHE_NAME = 'fioares-pwa-v15';
 const ASSETS = [
   './',
   './index.html',

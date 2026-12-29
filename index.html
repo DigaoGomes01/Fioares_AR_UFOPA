@@ -322,21 +322,27 @@
     .st-card {
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
-      padding: 13px 15px;
+      padding: 12px 13px;
       cursor: pointer;
       transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
       background: #f8faf8;
       position: relative;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
+      justify-content: flex-start;
+      gap: 8px;
+      min-width: 0;
     }
 
     .st-card:hover {
       border-color: var(--border-strong);
       transform: translateY(-2px);
       box-shadow: var(--shadow-sm);
+    }
+
+    .st-card:active {
+      transform: scale(0.985);
+      transition-duration: 60ms;
     }
 
     .st-card.active {
@@ -395,15 +401,87 @@
     .pill-vbad    { background: var(--vbad-bg); color: var(--vbad); border: 1px solid var(--vbad-border); }
     .pill-pessima { background: var(--pessima-bg); color: var(--pessima); border: 1px solid var(--pessima-border); }
 
+    .st-index-row {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      background: rgba(12, 35, 27, 0.035);
+      border: 1px solid var(--border-subtle);
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .st-card.active .st-index-row {
+      background: #f4f9f6;
+      border-color: rgba(15, 118, 110, 0.18);
+    }
+
+    .st-iqar-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      white-space: nowrap;
+    }
+
+    .st-iqar-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.32rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .st-iqar-lbl {
+      font-size: 0.60rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .st-mp-block {
+      text-align: right;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .st-mp-val {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .st-mp-lbl {
+      display: block;
+      font-size: 0.60rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
     .st-live-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.76rem;
+      gap: 4px;
+      font-size: 0.68rem;
       color: var(--muted);
       padding-top: 6px;
       border-top: 1px solid var(--border-subtle);
       font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .st-live-row span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .st-live-row strong {
@@ -2657,9 +2735,10 @@
     <!-- CONTROLES DE DATA E VARREDURA AUTOMATICA -->
     <section class="controls-card">
       <div class="controls-group">
-        <label for="monthSelector" id="monthLabel">🗓️ Mês:</label>
-        <select id="monthSelector" class="date-input" onchange="onSelectMonth(this.value)">
-          <option value="2026-12" selected>Dezembro / 2026</option>
+        <label for="monthSelector" id="monthLabel">🗓️ Período:</label>
+        <select id="monthSelector" class="date-input" autocomplete="off" onchange="onSelectMonth(this.value)">
+          <option value="TODAY" selected>📍 Hoje (Dia Atual)</option>
+          <option value="2026-12">Dezembro / 2026</option>
           <option value="2026-11">Novembro / 2026</option>
           <option value="2026-10">Outubro / 2026</option>
           <option value="2026-09">Setembro / 2026</option>
@@ -2669,9 +2748,9 @@
           <option value="ALL_2026">Todo o Histórico (Jun–Dez/2026)</option>
         </select>
         <label for="dtInicio" id="fromLabel">📅 De:</label>
-        <input type="date" id="dtInicio" class="date-input" value="2026-12-01" onchange="onManualDateChange()" />
+        <input type="date" id="dtInicio" class="date-input" autocomplete="off" onchange="onManualDateChange()" />
         <label for="dtFim" id="toLabel">até:</label>
-        <input type="date" id="dtFim" class="date-input" value="2026-12-01" onchange="onManualDateChange()" />
+        <input type="date" id="dtFim" class="date-input" autocomplete="off" onchange="onManualDateChange()" />
         <button class="btn-action" id="searchBtn" onclick="syncCurrentStation(true)">🔄 Buscar</button>
 
       </div>
@@ -3279,7 +3358,7 @@ const I18N = {
     mainSub: '<strong>Único monitoramento oficial do oeste do Pará (Santarém/Ufopa)</strong>, integrando a rede das <strong>5 estações oficiais da Rede FioAres na Amazônia</strong> (Santarém, Belém, Manaus, Porto Velho e Rio Branco), com cálculo do <strong>IQAr conforme a Resolução CONAMA nº 506/2024 e o Guia Técnico do MMA (2026)</strong> e seção independente de referências da <strong>Resolução CONAMA nº 518/2026</strong>. <em>Os dados exibidos em tempo real possuem caráter preliminar (pré-validado) e estão sujeitos à validação técnica posterior.</em>',
     stationsHeader: '🇧🇷 Escolha a Estação da Rede FioAres no Brasil (Tempo Real):',
     checkingMMA: '⏳ Verificando as 5 estações no servidor do MMA...',
-    monthLabel: '🗓️ Mês:',
+    monthLabel: '🗓️ Período:',
     fromLabel: '📅 De:',
     toLabel: 'até:',
     searchBtn: '🔄 Buscar',
@@ -3423,7 +3502,7 @@ const I18N = {
     mainSub: '<strong>Sole official air quality monitoring in western Pará (Santarém/Ufopa)</strong>, integrating the network of <strong>5 official FioAres stations in the Amazon</strong> (Santarém, Belém, Manaus, Porto Velho, and Rio Branco), with <strong>IQAr calculated per CONAMA Resolution No. 506/2024 and the MMA Technical Guide (2026)</strong> and an independent reference section for <strong>CONAMA Resolution No. 518/2026</strong>. <em>Real-time data are preliminary (pre-validated) and subject to subsequent technical validation.</em>',
     stationsHeader: '🇧🇷 Select FioAres Network Station in Brazil (Real-Time):',
     checkingMMA: '⏳ Checking 5 stations on MMA server...',
-    monthLabel: '🗓️ Month:',
+    monthLabel: '🗓️ Period:',
     fromLabel: '📅 From:',
     toLabel: 'to:',
     searchBtn: '🔄 Search',
@@ -4373,21 +4452,39 @@ function renderStationCards() {
   const grid = document.getElementById('stationsGrid');
   grid.innerHTML = '';
   const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
+  const fmtVal = (v, dec = 1) => isEn ? Number(v).toFixed(dec) : Number(v).toFixed(dec).replace('.', ',');
+
   STATIONS.forEach(st => {
     const live = liveStatuses[st.id] || {};
     const allRows = getMergedStationRows(st.id);
+    const latestRow = allRows.length ? allRows[allRows.length - 1] : null;
     const rolling = computeRolling24hMp(allRows);
     const iqarNow = rolling.latestRepresentative
       ? rolling.latestIqar
-      : (live.iqar != null ? live.iqar : null);
+      : (live.iqar != null ? Math.round(Number(live.iqar)) : null);
     const badge = getBadgeStyle(iqarNow);
-    const tempNow = live.temp != null ? `${live.temp}°C` : (allRows.length ? `${Number(allRows[allRows.length-1].t).toFixed(1)}°C` : '--');
-    const dtNow = live.dt ? live.dt.slice(11, 16) : (allRows.length ? allRows[allRows.length-1].h : 'Cache');
-    const iqDisplay = iqarNow != null ? String(iqarNow) : (isEn ? 'N/A (<16h)' : 'S/D (<16h)');
+    const statusColor = getConama506Class(iqarNow).color;
+    const tempNow = live.temp != null
+      ? `${fmtVal(live.temp, 0)}°C`
+      : (latestRow && latestRow.t != null ? `${fmtVal(latestRow.t, 1)}°C` : '--');
+    const dtNow = latestRow
+      ? latestRow.h
+      : (live.dt ? live.dt.slice(11, 16) : 'Cache');
+    const iqDisplay = iqarNow != null ? String(Math.round(iqarNow)) : (isEn ? 'N/A' : 'S/D');
+    const mp24Display = rolling.latestRepresentative && rolling.latest24h != null
+      ? `${fmtVal(rolling.latest24h, 1)} µg/m³`
+      : (latestRow && latestRow.mp != null ? `${fmtVal(latestRow.mp, 1)} µg/m³` : '--');
+    const mp24Label = rolling.latestRepresentative
+      ? (isEn ? 'PM₂.₅ (24h avg)' : 'MP₂,₅ (média 24h)')
+      : (isEn ? 'Latest PM₂.₅' : 'MP₂,₅ atual');
+    const latestMpStr = (latestRow && latestRow.mp != null)
+      ? `${fmtVal(latestRow.mp, 1)} µg/m³`
+      : '--';
 
     const div = document.createElement('div');
     div.className = `st-card ${st.id === selectedStationId ? 'active' : ''}`;
     div.onclick = () => selectStation(st.id);
+    const dtShort = dtNow && dtNow.includes(':') ? dtNow.slice(0, 2) + 'h' : dtNow;
     div.innerHTML = `
       <div class="st-top">
         <div>
@@ -4396,10 +4493,19 @@ function renderStationCards() {
         </div>
         <span class="st-pill ${badge.cls}">${badge.text}</span>
       </div>
+      <div class="st-index-row" title="${isEn ? 'Current 24h rolling Air Quality Index (CONAMA 506/2024)' : 'Índice de Qualidade do Ar atual (média móvel 24h · CONAMA 506/2024)'}">
+        <div class="st-iqar-block">
+          <span class="st-iqar-num" style="color:${statusColor}">${iqDisplay}</span>
+          <span class="st-iqar-lbl">IQAr 24h</span>
+        </div>
+        <div class="st-mp-block">
+          <span class="st-mp-val">${mp24Display}</span>
+          <span class="st-mp-lbl">${mp24Label}</span>
+        </div>
+      </div>
       <div class="st-live-row">
-        <span>IQAr 24h: <strong>${iqDisplay}</strong></span>
+        <span title="${isEn ? 'Latest hourly PM2.5 reading' : 'Última leitura horária de MP2,5'}">🕒 <strong>${dtShort}</strong> · ${latestMpStr}</span>
         <span>🌡️ <strong>${tempNow}</strong></span>
-        <span>🕒 <strong>${dtNow}</strong></span>
       </div>
     `;
     grid.appendChild(div);
@@ -4487,7 +4593,10 @@ function renderComparisonChart() {
     const r = stationDatasets[s.id] || [];
     if (!r.length) return 0;
     const ds = computeDailyRepresentativeStats(r);
-    return ds.maxRepDailyMp != null ? +ds.maxRepDailyMp.toFixed(1) : 0;
+    if (ds.maxRepDailyMp != null) return +ds.maxRepDailyMp.toFixed(1);
+    const roll = computeRolling24hMp(r, getMergedStationRows(s.id));
+    if (roll.maxRepresentative && roll.max24h != null) return +roll.max24h.toFixed(1);
+    return +(r.reduce((a, b) => a + Number(b.mp), 0) / r.length).toFixed(1);
   });
 
   const t = I18N[currentLang] || I18N.pt;
@@ -4770,13 +4879,14 @@ function updateDashboardForCurrentStation() {
       : `📍 ${st.city}: IQAr 24h indisponível (<16h válidas)`;
   }
 
-  // Cartões Diários (usa média fechada quando ≥16h ou média móvel 24h no dia em andamento — 100% Guia MMA 2026)
+  // Cartões Diários (ordem mais recente primeiro; média fechada ≥16h ou média móvel 24h no dia em andamento — Guia MMA 2026)
   const dayContainer = document.getElementById('dayCardsContainer');
   const filterBar = document.getElementById('filterBar');
   dayContainer.innerHTML = '';
-  filterBar.innerHTML = `<button class="btn-filter active" onclick="selectDay('ALL')">${t.filterAll.replace('{0}', data.length)}</button>`;
+  filterBar.innerHTML = `<button class="btn-filter active" data-day="ALL" onclick="selectDay('ALL')">${t.filterAll.replace('{0}', data.length)}</button>`;
 
-  dailyStats.days.forEach(dayObj => {
+  const daysNewestFirst = [...dailyStats.days].reverse();
+  daysNewestFirst.forEach(dayObj => {
     const d = dayObj.d;
     const rows = dayObj.rows;
     const lastRow = rows[rows.length - 1];
@@ -4832,6 +4942,7 @@ function updateDashboardForCurrentStation() {
 
     const btn = document.createElement('button');
     btn.className = 'btn-filter';
+    btn.dataset.day = d;
     btn.textContent = `${t.filterDayPrefix}${d}`;
     btn.onclick = () => selectDay(d);
     filterBar.appendChild(btn);
@@ -4882,8 +4993,8 @@ function updateDashboardForCurrentStation() {
   });
   renderHourlyChart('ALL');
 
-  // Quadro Geral de Concentrações Horárias (escala visual descritiva horária — SEM classificar hora isolada no IQAr)
-  const uniqueDays = dailyStats.days.map(x => x.d);
+  // Quadro Geral de Concentrações Horárias (mais recente no topo; escala visual descritiva horária)
+  const uniqueDays = daysNewestFirst.map(x => x.d);
   const hmTable = document.getElementById('heatmapTable');
   let thead = `<thead><tr><th>${t.heatmapDayCol}</th>`;
   hours24.forEach(h => { thead += `<th>${h.slice(0,2)}h</th>`; });
@@ -5071,7 +5182,7 @@ function renderHourlyChart(dayFilter) {
 }
 function selectDay(day) {
   document.querySelectorAll('.btn-filter').forEach(btn => {
-    btn.classList.toggle('active', btn.textContent === `Dia ${day}` || (day === 'ALL' && btn.textContent.includes('Todos')));
+    btn.classList.toggle('active', btn.dataset.day === day);
   });
   document.querySelectorAll('.day-card').forEach(card => {
     card.classList.toggle('active', card.dataset.day === day);
@@ -5116,13 +5227,18 @@ async function checkAllStationsLive() {
   }
 }
 
+function shiftIsoDate(isoStr, deltaDays) {
+  const [y, m, d] = String(isoStr).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
 function getDatesArray(startStr, endStr) {
   const arr = [];
-  let cur = new Date(startStr + 'T00:00:00');
-  const end = new Date(endStr + 'T00:00:00');
-  while (cur <= end && arr.length <= 31) {
-    arr.push(cur.toISOString().slice(0, 10));
-    cur.setDate(cur.getDate() + 1);
+  let cur = startStr;
+  while (cur <= endStr && arr.length <= 31) {
+    arr.push(cur);
+    cur = shiftIsoDate(cur, 1);
   }
   return arr;
 }
@@ -5195,8 +5311,7 @@ async function fetchStationDateRange(stationId, dtIni, dtFim) {
             }
           });
           const merged = filterEmbeddedByDateRange(dtIni, dtFim);
-          stationDatasets = merged;
-          if (stationDatasets[stationId]?.length > 0) return stationDatasets[stationId];
+          if (merged[stationId]?.length > 0) return merged[stationId];
         }
       }
     } catch (e) {}
@@ -5224,7 +5339,6 @@ async function fetchStationDateRange(stationId, dtIni, dtFim) {
     mergeIntoEmbeddedCache(stationId, newRows);
   }
   const finalMerged = filterEmbeddedByDateRange(dtIni, dtFim);
-  stationDatasets = finalMerged;
   return finalMerged[stationId] || [];
 }
 
@@ -5263,6 +5377,20 @@ function filterEmbeddedByDateRange(dtIni, dtFim) {
 }
 
 function onManualDateChange() {
+  const dtIni = document.getElementById('dtInicio').value;
+  const dtFim = document.getElementById('dtFim').value;
+  const { todayStr } = getBrazilMonthRange();
+  const sel = document.getElementById('monthSelector');
+  if (sel && dtIni && dtFim) {
+    if (dtIni === todayStr && dtFim === todayStr) {
+      sel.value = 'TODAY';
+    } else if (dtIni === '2026-06-01' && dtFim === todayStr) {
+      sel.value = 'ALL_2026';
+    } else if (dtIni.slice(0, 7) === dtFim.slice(0, 7) && dtIni.endsWith('-01')) {
+      const ym = dtIni.slice(0, 7);
+      if ([...sel.options].some(o => o.value === ym)) sel.value = ym;
+    }
+  }
   syncCurrentStation(false);
 }
 
@@ -5289,7 +5417,8 @@ function ensureDynamicMonthsInSelector() {
   if (!sel) return;
   const lang = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'pt';
   const prevVal = sel.value;
-  const { firstDay } = getBrazilMonthRange();
+  const { firstDay, todayStr } = getBrazilMonthRange();
+  const [ty, tm, td] = todayStr.split('-');
   let maxYm = firstDay.slice(0, 7);
 
   Object.values(EMBEDDED_CACHE || {}).forEach(arr => {
@@ -5312,6 +5441,14 @@ function ensureDynamicMonthsInSelector() {
   }
 
   sel.innerHTML = '';
+
+  const todayOpt = document.createElement('option');
+  todayOpt.value = 'TODAY';
+  todayOpt.textContent = (lang === 'en')
+    ? `📍 Today (${tm}/${td}/${ty})`
+    : `📍 Hoje (${td}/${tm}/${ty})`;
+  sel.appendChild(todayOpt);
+
   monthsList.forEach(ym => {
     const opt = document.createElement('option');
     opt.value = ym;
@@ -5330,12 +5467,18 @@ function ensureDynamicMonthsInSelector() {
   if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
     sel.value = prevVal;
   } else {
-    sel.value = firstDay.slice(0, 7);
+    sel.value = 'TODAY';
   }
 }
 
 function onSelectMonth(ym) {
   const { firstDay, todayStr } = getBrazilMonthRange();
+  if (ym === 'TODAY') {
+    document.getElementById('dtInicio').value = todayStr;
+    document.getElementById('dtFim').value = todayStr;
+    syncCurrentStation(true);
+    return;
+  }
   if (ym === 'ALL_2026') {
     document.getElementById('dtInicio').value = '2026-06-01';
     document.getElementById('dtFim').value = todayStr;
@@ -5355,7 +5498,7 @@ function onSelectMonth(ym) {
   syncCurrentStation(false);
 }
 
-function fallbackToLatestCachedMonth() {
+function fallbackToLatestCachedDay() {
   let latestIso = '';
   Object.values(EMBEDDED_CACHE).forEach(arr => {
     if (arr && arr.length > 0) {
@@ -5364,26 +5507,20 @@ function fallbackToLatestCachedMonth() {
     }
   });
   if (!latestIso) return false;
-  const ym = latestIso.slice(0, 7);
-  const [y, m] = ym.split('-').map(Number);
-  const lastDay = new Date(y, m, 0).getDate();
-  const mIni = ym + '-01';
-  const mFim = ym + '-' + String(lastDay).padStart(2, '0');
-  document.getElementById('dtInicio').value = mIni;
-  document.getElementById('dtFim').value = mFim;
-  const sel = document.getElementById('monthSelector');
-  if (sel && [...sel.options].some(o => o.value === ym)) {
-    sel.value = ym;
-  }
-  stationDatasets = filterEmbeddedByDateRange(mIni, mFim);
+  document.getElementById('dtInicio').value = latestIso;
+  document.getElementById('dtFim').value = latestIso;
+  stationDatasets = filterEmbeddedByDateRange(latestIso, latestIso);
   updateDashboardForCurrentStation();
   return true;
 }
 
-async function syncCurrentStation(forceFetch = false, allowInitialMonthFallback = false) {
+let __syncReqSeq = 0;
+
+async function syncCurrentStation(forceFetch = false, allowInitialDayFallback = false) {
+  const mySeq = ++__syncReqSeq;
   const dtIni = document.getElementById('dtInicio').value;
   const dtFim = document.getElementById('dtFim').value;
-  const { firstDay, todayStr } = getBrazilMonthRange();
+  const { todayStr } = getBrazilMonthRange();
   const includesToday = (dtFim >= todayStr && dtIni <= todayStr);
   const st = STATIONS.find(s => s.id === selectedStationId);
   const statusEl = document.getElementById('syncStatus');
@@ -5400,27 +5537,34 @@ async function syncCurrentStation(forceFetch = false, allowInitialMonthFallback 
     return;
   }
 
-  // Respeita o limite de ~30 dias da API Fiocruz:
-  // - Meses completos futuros (26 a 35 dias): busca em 2 blocos (dia 01..15 e 16..fim) para nunca perder nenhum dia!
-  // - Todo o histórico (> 35 dias): busca os últimos 15 dias ao vivo e mescla com o histórico em cache.
-  const dStartObj = new Date(dtIni + 'T00:00:00');
-  const dEndObj = new Date(dtFim + 'T00:00:00');
-  const diffDays = Math.round((dEndObj - dStartObj) / 86400000);
+  // Respeita o limite de ~30 dias da API Fiocruz e garante janela 24h completa na virada da meia-noite:
+  // - Recorte de 1 dia (ex.: Hoje): busca desde o dia anterior para compor a média móvel 24h completa.
+  // - Meses completos (26 a 35 dias): busca em 2 blocos (dia 01..15 e 16..fim) sem erro de fuso horário.
+  // - Todo o histórico (> 35 dias): busca os últimos 14 dias ao vivo e mescla com o histórico em cache.
+  const dStartMs = Date.UTC(...dtIni.split('-').map((n, i) => i === 1 ? Number(n) - 1 : Number(n)));
+  const dEndMs = Date.UTC(...dtFim.split('-').map((n, i) => i === 1 ? Number(n) - 1 : Number(n)));
+  const diffDays = Math.round((dEndMs - dStartMs) / 86400000);
 
   statusEl.textContent = `⏳ Buscando novas horas de ${st.city} no servidor FioAres/MonitorAr...`;
-  if (diffDays > 25 && diffDays <= 35) {
-    const midObj = new Date(dStartObj.getTime() + 14 * 86400000);
-    const midNextObj = new Date(midObj.getTime() + 86400000);
-    const midStr = midObj.toISOString().slice(0, 10);
-    const midNextStr = midNextObj.toISOString().slice(0, 10);
+  if (diffDays <= 1) {
+    const prevDayStr = shiftIsoDate(dtIni, -1);
+    await fetchStationDateRange(selectedStationId, prevDayStr, dtFim);
+  } else if (diffDays > 25 && diffDays <= 35) {
+    const midStr = shiftIsoDate(dtIni, 14);
+    const midNextStr = shiftIsoDate(dtIni, 15);
     await fetchStationDateRange(selectedStationId, dtIni, midStr);
+    if (mySeq !== __syncReqSeq) return;
     await fetchStationDateRange(selectedStationId, midNextStr, dtFim);
   } else if (diffDays > 35) {
-    const recentStart = new Date(dEndObj.getTime() - 14 * 86400000);
-    await fetchStationDateRange(selectedStationId, recentStart.toISOString().slice(0, 10), dtFim);
+    const recentStartStr = shiftIsoDate(dtFim, -14);
+    await fetchStationDateRange(selectedStationId, recentStartStr, dtFim);
   } else {
     await fetchStationDateRange(selectedStationId, dtIni, dtFim);
   }
+
+  // Proteção contra race condition: se o usuário mudou de data/estação enquanto a API respondia, ignora resultado obsoleto
+  if (mySeq !== __syncReqSeq) return;
+
   const mergedRange = filterEmbeddedByDateRange(dtIni, dtFim);
   const rows = mergedRange[selectedStationId] || [];
 
@@ -5434,10 +5578,10 @@ async function syncCurrentStation(forceFetch = false, allowInitialMonthFallback 
     }
     const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     statusEl.textContent = `✅ ${st.city} sincronizado às ${nowStr} (${rows.length}h reais no período)`;
-  } else if (allowInitialMonthFallback && dtIni === firstDay && dtFim === todayStr) {
-    // Só cai para o mês anterior se a API ao vivo TAMBÉM ainda não publicou nenhuma hora do novo mês
-    if (fallbackToLatestCachedMonth()) {
-      statusEl.textContent = `⏳ Aguardando primeiras medições de ${formatMonthOptionLabel(firstDay.slice(0, 7), currentLang)} na API Fiocruz — exibindo mês mais recente disponível`;
+  } else if (allowInitialDayFallback && dtIni === todayStr && dtFim === todayStr) {
+    // Só cai para o dia anterior se a API ao vivo TAMBÉM ainda não publicou nenhuma hora de hoje (ex.: 00h05)
+    if (fallbackToLatestCachedDay()) {
+      statusEl.textContent = `⏳ Aguardando primeiras medições de hoje (${todayStr.slice(8,10)}/${todayStr.slice(5,7)}) na API Fiocruz — exibindo dia mais recente disponível`;
     } else {
       statusEl.textContent = `✅ Base preliminar de ${st.city} carregada (${(stationDatasets[selectedStationId] || []).length}h — sujeito à validação)`;
     }
@@ -5486,41 +5630,73 @@ async function setCurrentMonthToDate() {
   await syncCurrentStation(true);
 }
 
-// Contador regressivo de 180s (3 minutos) para varredura automática 24h e avanço automático do calendário na virada do dia/mês
+// Contador regressivo de 180s (3 minutos) + verificação imediata ao voltar para a aba/PWA (pageshow / visibilitychange)
 let lastKnownMonthYm = getBrazilMonthRange().firstDay.slice(0, 7);
 let lastKnownTodayStr = getBrazilMonthRange().todayStr;
+
+function checkCalendarRollover(forceResync = false) {
+  const { firstDay, todayStr } = getBrazilMonthRange();
+  const currentMonthYm = firstDay.slice(0, 7);
+  const sel = document.getElementById('monthSelector');
+  const selVal = sel ? sel.value : 'TODAY';
+  const viewingLive = (selVal === 'TODAY' || selVal === lastKnownMonthYm || selVal === currentMonthYm || selVal === 'ALL_2026');
+  const rolledOver = (todayStr !== lastKnownTodayStr || currentMonthYm !== lastKnownMonthYm);
+
+  if (rolledOver || (forceResync && selVal === 'TODAY')) {
+    ensureDynamicMonthsInSelector();
+    if (viewingLive) {
+      if (selVal === 'TODAY') {
+        if (sel) sel.value = 'TODAY';
+        document.getElementById('dtInicio').value = todayStr;
+        document.getElementById('dtFim').value = todayStr;
+      } else if (selVal === 'ALL_2026') {
+        document.getElementById('dtFim').value = todayStr;
+      } else {
+        if (sel) sel.value = currentMonthYm;
+        document.getElementById('dtInicio').value = firstDay;
+        document.getElementById('dtFim').value = todayStr;
+      }
+      syncCurrentStation(true, selVal === 'TODAY');
+      checkAllStationsLive();
+    }
+    lastKnownMonthYm = currentMonthYm;
+    lastKnownTodayStr = todayStr;
+    return true;
+  }
+  return false;
+}
+
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) {
+    checkCalendarRollover(true);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    checkCalendarRollover(false);
+  }
+});
+
 let secondsLeft = 180;
 setInterval(() => {
   secondsLeft--;
   if (secondsLeft <= 0) {
     secondsLeft = 180;
-    const { firstDay, todayStr } = getBrazilMonthRange();
-    const currentMonthYm = firstDay.slice(0, 7);
-    const sel = document.getElementById('monthSelector');
-    const viewingCurrentOrAll = sel && (sel.value === lastKnownMonthYm || sel.value === currentMonthYm || sel.value === 'ALL_2026');
-    if (todayStr !== lastKnownTodayStr || currentMonthYm !== lastKnownMonthYm) {
-      ensureDynamicMonthsInSelector();
-      if (viewingCurrentOrAll) {
-        if (sel.value === 'ALL_2026') {
-          document.getElementById('dtFim').value = todayStr;
-        } else {
-          sel.value = currentMonthYm;
-          document.getElementById('dtInicio').value = firstDay;
-          document.getElementById('dtFim').value = todayStr;
-        }
+    const didRollover = checkCalendarRollover(false);
+    if (!didRollover) {
+      const sel = document.getElementById('monthSelector');
+      const selVal = sel ? sel.value : 'TODAY';
+      const currentMonthYm = getBrazilMonthRange().firstDay.slice(0, 7);
+      if (selVal === 'TODAY' || selVal === currentMonthYm || selVal === 'ALL_2026') {
         syncCurrentStation(true);
       }
-      lastKnownMonthYm = currentMonthYm;
-      lastKnownTodayStr = todayStr;
-    } else if (viewingCurrentOrAll) {
-      syncCurrentStation(true);
+      checkAllStationsLive();
     }
-    checkAllStationsLive();
   }
   const m = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const s = String(secondsLeft % 60).padStart(2, '0');
   const badge = document.getElementById('countdownBadge');
-    if (badge) badge.textContent = '\u{1F4E1} Varredura autom\xE1tica: ' + m + ':' + s;
+  if (badge) badge.textContent = '\u{1F4E1} Varredura autom\xE1tica: ' + m + ':' + s;
 }, 1000);
 
 // Métricas anônimas agregadas (LGPD Privacy by Design — sem cookies, sem PII)
@@ -5719,27 +5895,24 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Inicialização imediata: Sempre aponta para o mês atual (01 até hoje) para buscar dados ao vivo da virada de mês;
-// só faz fallback para o mês anterior se a API ao vivo TAMBÉM não retornar medições para o mês atual.
-(function initCurrentMonthRange() {
+// Inicialização imediata: Sempre abre diretamente no DIA ATUAL (hoje em America/Sao_Paulo);
+// só faz fallback para o dia mais recente se a API ao vivo TAMBÉM ainda não publicou nenhuma hora de hoje.
+(function initCurrentDayRange() {
   ensureDynamicMonthsInSelector();
-  const { firstDay, todayStr } = getBrazilMonthRange();
-  const currentMonthYm = firstDay.slice(0, 7);
+  const { todayStr } = getBrazilMonthRange();
   const sel = document.getElementById('monthSelector');
 
-  document.getElementById('dtInicio').value = firstDay;
+  document.getElementById('dtInicio').value = todayStr;
   document.getElementById('dtFim').value = todayStr;
-  if (sel && [...sel.options].some(o => o.value === currentMonthYm)) {
-    sel.value = currentMonthYm;
-  }
+  if (sel) sel.value = 'TODAY';
 
-  const filtered = filterEmbeddedByDateRange(firstDay, todayStr);
-  const hasCurrentMonthData = Object.values(filtered).some(arr => arr && arr.length > 0);
-  if (hasCurrentMonthData) {
+  const filtered = filterEmbeddedByDateRange(todayStr, todayStr);
+  const hasTodayData = Object.values(filtered).some(arr => arr && arr.length > 0);
+  if (hasTodayData) {
     stationDatasets = filtered;
   } else {
-    // Mantém datas do mês atual nos inputs para syncCurrentStation(true, true) consultar o novo mês ao vivo!
-    // Enquanto a requisição ao vivo carrega (alguns ms), exibe o último mês do cache apenas visualmente.
+    // Mantém a data de hoje nos inputs para syncCurrentStation(true, true) consultar hoje ao vivo!
+    // Enquanto a requisição ao vivo carrega, exibe o último dia do cache apenas visualmente.
     let latestIso = '';
     Object.values(EMBEDDED_CACHE).forEach(arr => {
       if (arr && arr.length > 0) {
@@ -5748,10 +5921,7 @@ window.addEventListener('keydown', (e) => {
       }
     });
     if (latestIso) {
-      const ym = latestIso.slice(0, 7);
-      const [y, m] = ym.split('-').map(Number);
-      const lastDay = new Date(y, m, 0).getDate();
-      stationDatasets = filterEmbeddedByDateRange(ym + '-01', ym + '-' + String(lastDay).padStart(2, '0'));
+      stationDatasets = filterEmbeddedByDateRange(latestIso, latestIso);
     } else {
       stationDatasets = filtered;
     }
