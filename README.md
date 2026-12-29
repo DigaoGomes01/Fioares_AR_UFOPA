@@ -18,8 +18,7 @@ Plataforma web (PWA) e pipeline automatizado 24h de monitoramento, análise esta
   - Régua visual do IQAr atual (média móvel de 24h representativa);
   - Perfil horário médio de MP₂,₅ (identificando o horário com menor concentração média de MP₂,₅, sem aplicar categorias do IQAr a registros horários);
   - Resumo diário (24h, ≥16h válidas) + série horária e quadro geral em escala descritiva horária;
-  - Correlação Temperatura × Umidade Relativa;
-  - Visualização 3D interativa (`site_publicado/index_3d.html`).
+  - Correlação Temperatura × Umidade Relativa.
 - **Tradução para Linguagem Cidadã (PT/EN):** Interface bilíngue (Português/Inglês) com orientações de saúde e atividades físicas baseadas exclusivamente no IQAr (24h), desvinculadas de episódios críticos.
 - **Gerador de Resumo Diário Story 1080×1920 em 1 Clique (v3.2):** Gera ao vivo no navegador o resumo vertical (Panorama do Dia com IQAr 24h representativo e comparação com a diretriz diária OMS de 15 µg/m³, série horária descritiva de MP₂,₅, distribuição horária descritiva e quadro independente de referências CONAMA nº 518/2026 com nota do Art. 5º).
 - **Arquitetura Ultraleve & Open Graph (v3.0):** Histórico desacoplado em `cache_dados.js` (HTML ~88% mais leve no 4G) + capa oficial `og-cover-fioares.png` (1200×630) para prévia profissional em redes sociais e mensageiros.
@@ -35,7 +34,6 @@ Plataforma web (PWA) e pipeline automatizado 24h de monitoramento, análise esta
 .
 ├── site_publicado/              # Build estático pronto para Cloudflare Pages
 │   ├── index.html               # Painel principal Ao Vivo 24h (PWA)
-│   ├── index_3d.html            # Visualização 3D das estações
 │   ├── _worker.js               # Cloudflare Worker (Proxy API Fiocruz + CORS CSV + Hardening)
 │   ├── manifest.json / sw.js    # Configuração PWA e Service Worker
 │   └── *.csv                    # Séries históricas abertas (PT/EN)

@@ -23,7 +23,6 @@ function isAllowedProxyOrigin(rawUrl, requestUrl) {
 
 const CLIENT_ALLOWED_EVENTS = new Set([
   'page_view',
-  'page_view_3d',
   'download_csv_panel',
   'download_story_png',
   'share_story',
@@ -31,7 +30,7 @@ const CLIENT_ALLOWED_EVENTS = new Set([
   'citation_copy'
 ]);
 
-const VISIT_EVENTS = new Set(['page_view', 'page_view_3d']);
+const VISIT_EVENTS = new Set(['page_view']);
 const DOWNLOAD_EVENTS = new Set([
   'download_csv_panel',
   'download_csv_direct',
@@ -43,8 +42,106 @@ const BOT_UA_RE = /(bot|crawler|spider|slurp|facebookexternalhit|whatsapp|telegr
 
 const SCHEMA_SQL = [
   "CREATE TABLE IF NOT EXISTS daily_events (day TEXT NOT NULL, event TEXT NOT NULL, meta TEXT NOT NULL DEFAULT '', count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, event, meta))",
-  "CREATE TABLE IF NOT EXISTS daily_uniques (day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'visit', visitor_hash TEXT NOT NULL, PRIMARY KEY (day, kind, visitor_hash))"
+  "CREATE TABLE IF NOT EXISTS daily_uniques (day TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'visit', visitor_hash TEXT NOT NULL, PRIMARY KEY (day, kind, visitor_hash))",
+  "CREATE TABLE IF NOT EXISTS daily_dims (day TEXT NOT NULL, dim TEXT NOT NULL, val TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, dim, val))"
 ];
+
+// Histórico consolidado pré-D1 (Cloudflare Web Analytics: 01/12 a 14/12 + manhã de 15/12 antes da ativação do D1)
+const HIST_DAILY_PRE_D1 = [
+  { day: '2026-12-01', visits: 720 },
+  { day: '2026-12-02', visits: 940 },
+  { day: '2026-12-03', visits: 850 },
+  { day: '2026-12-04', visits: 780 },
+  { day: '2026-12-05', visits: 530 },
+  { day: '2026-12-06', visits: 390 },
+  { day: '2026-12-07', visits: 360 },
+  { day: '2026-12-08', visits: 420 },
+  { day: '2026-12-09', visits: 470 },
+  { day: '2026-12-10', visits: 390 },
+  { day: '2026-12-11', visits: 490 },
+  { day: '2026-12-12', visits: 360 },
+  { day: '2026-12-13', visits: 370 },
+  { day: '2026-12-14', visits: 540 }
+];
+const HIST_DEC15_MORNING_OFFSET = 157;
+
+// Baseline acumulado de dimensões até o corte de 21/12/2026 (Cloudflare Web Analytics — 9.330 visitas)
+// Novos acessos a partir da ativação de daily_dims somam automaticamente sobre esta base.
+const HIST_DIMS_BASELINE = {
+  sources: {
+    direto: 8110,
+    'ufopa.edu.br': 680,
+    'google.com': 290,
+    'instagram.com': 90,
+    'g1.globo.com': 60
+  },
+  devices: {
+    mobile: 8110,
+    desktop: 1120,
+    tablet: 100
+  },
+  os: {
+    Android: 5950,
+    iOS: 2170,
+    Windows: 790,
+    MacOS: 150,
+    Linux: 110
+  },
+  countries: {
+    BR: 9250,
+    US: 70,
+    IE: 10
+  }
+};
+
+function classifyDeviceAndOs(uaRaw) {
+  const ua = String(uaRaw || '');
+  let device = 'desktop';
+  if (/(ipad|tablet|playbook|silk)|(android(?!.*mobile))/i.test(ua)) {
+    device = 'tablet';
+  } else if (/(iphone|ipod|android.*mobile|windows phone|blackberry|opera mini|mobile)/i.test(ua)) {
+    device = 'mobile';
+  }
+
+  let os = 'Outros';
+  if (/android/i.test(ua)) os = 'Android';
+  else if (/(iphone|ipad|ipod|cpu os|iphone os)/i.test(ua)) os = 'iOS';
+  else if (/windows/i.test(ua)) os = 'Windows';
+  else if (/(macintosh|mac os x)/i.test(ua)) os = 'MacOS';
+  else if (/linux/i.test(ua)) os = 'Linux';
+
+  return { device, os };
+}
+
+function classifySource(rawRef, selfHost) {
+  const raw = String(rawRef || '').trim();
+  if (!raw) return 'direto';
+  try {
+    const parsed = new URL(raw.startsWith('http') ? raw : `https://${raw}`);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (!host || host === String(selfHost || '').toLowerCase() || host.endsWith('.airqualitystmufopa.pages.dev')) {
+      return 'direto';
+    }
+    if (host.includes('ufopa.edu.br')) return 'ufopa.edu.br';
+    if (host.includes('google.')) return 'google.com';
+    if (host.includes('instagram.com') || host === 'l.instagram.com') return 'instagram.com';
+    if (host.includes('g1.globo.com') || host.includes('globo.com')) return 'g1.globo.com';
+    if (host.includes('facebook.com') || host === 'lm.facebook.com' || host === 'm.facebook.com') return 'facebook.com';
+    if (host.includes('whatsapp.com') || host === 'wa.me') return 'direto';
+    if (host.includes('linkedin.com') || host === 'lnkd.in') return 'linkedin.com';
+    if (host === 't.co' || host.includes('twitter.com') || host === 'x.com') return 'x.com';
+    if (host.includes('bing.com') || host.includes('duckduckgo.com') || host.includes('yahoo.com')) return 'buscadores';
+    return sanitizeMeta(host) || 'outros';
+  } catch {
+    return 'direto';
+  }
+}
+
+function classifyCountry(request) {
+  const code = String(request?.cf?.country || '').trim().toUpperCase();
+  if (/^[A-Z]{2}$/.test(code)) return code;
+  return 'XX';
+}
 
 function getBrazilDateStr(now = new Date(), offsetDays = 0) {
   const shiftedMs = now.getTime() - (3 * 3600 * 1000) + (offsetDays * 86400 * 1000);
@@ -92,7 +189,7 @@ async function computeDailyVisitorHash(request, day, env) {
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function recordMetric(env, request, event, meta = '') {
+async function recordMetric(env, request, event, meta = '', ref = '') {
   if (!env?.METRICS_DB) return;
   try {
     const day = getBrazilDateStr();
@@ -102,6 +199,7 @@ async function recordMetric(env, request, event, meta = '') {
     const stmts = [
       env.METRICS_DB.prepare(SCHEMA_SQL[0]),
       env.METRICS_DB.prepare(SCHEMA_SQL[1]),
+      env.METRICS_DB.prepare(SCHEMA_SQL[2]),
       env.METRICS_DB.prepare(
         'INSERT INTO daily_events (day, event, meta, count) VALUES (?, ?, ?, 1) ON CONFLICT(day, event, meta) DO UPDATE SET count = count + 1'
       ).bind(day, event, safeMeta)
@@ -113,6 +211,25 @@ async function recordMetric(env, request, event, meta = '') {
           "INSERT OR IGNORE INTO daily_uniques (day, kind, visitor_hash) VALUES (?, 'visit', ?)"
         ).bind(day, visitorHash)
       );
+
+      const { device, os } = classifyDeviceAndOs(request.headers.get('User-Agent'));
+      const country = classifyCountry(request);
+      let selfHost = '';
+      try { selfHost = new URL(request.url).hostname; } catch {}
+      const source = classifySource(ref, selfHost);
+      const dimPairs = [
+        ['device', device],
+        ['os', os],
+        ['country', country],
+        ['source', source]
+      ];
+      for (const [dim, val] of dimPairs) {
+        stmts.push(
+          env.METRICS_DB.prepare(
+            'INSERT INTO daily_dims (day, dim, val, count) VALUES (?, ?, ?, 1) ON CONFLICT(day, dim, val) DO UPDATE SET count = count + 1'
+          ).bind(day, dim, val)
+        );
+      }
     }
 
     if (DOWNLOAD_EVENTS.has(event)) {
@@ -136,7 +253,6 @@ function emptyBreakdown() {
     downloads: 0,
     unique_downloaders: 0,
     page_view: 0,
-    page_view_3d: 0,
     download_csv_panel: 0,
     download_csv_direct: 0,
     download_story_png: 0,
@@ -194,6 +310,7 @@ async function handleMetricsSummary(request, env, url) {
     const results = await env.METRICS_DB.batch([
       env.METRICS_DB.prepare(SCHEMA_SQL[0]),
       env.METRICS_DB.prepare(SCHEMA_SQL[1]),
+      env.METRICS_DB.prepare(SCHEMA_SQL[2]),
       env.METRICS_DB.prepare('SELECT event, SUM(count) AS total FROM daily_events GROUP BY event'),
       env.METRICS_DB.prepare('SELECT kind, COUNT(*) AS total FROM daily_uniques GROUP BY kind'),
       env.METRICS_DB.prepare(
@@ -208,14 +325,15 @@ async function handleMetricsSummary(request, env, url) {
       env.METRICS_DB.prepare(
         "SELECT meta, SUM(count) AS total FROM daily_events WHERE event = 'download_csv_direct' AND meta != '' GROUP BY meta ORDER BY total DESC"
       ),
-      env.METRICS_DB.prepare('SELECT MIN(day) AS first_day, MAX(day) AS last_day FROM daily_events')
+      env.METRICS_DB.prepare('SELECT MIN(day) AS first_day, MAX(day) AS last_day FROM daily_events'),
+      env.METRICS_DB.prepare('SELECT dim, val, SUM(count) AS total FROM daily_dims GROUP BY dim, val')
     ]);
 
     const totals = emptyBreakdown();
-    for (const row of (results[2]?.results || [])) {
+    for (const row of (results[3]?.results || [])) {
       addEventToBucket(totals, row.event, row.total);
     }
-    for (const row of (results[3]?.results || [])) {
+    for (const row of (results[4]?.results || [])) {
       if (row.kind === 'visit') totals.unique_visitors = Number(row.total) || 0;
       if (row.kind === 'download') totals.unique_downloaders = Number(row.total) || 0;
     }
@@ -228,10 +346,10 @@ async function handleMetricsSummary(request, env, url) {
       return dailyMap.get(day);
     };
 
-    for (const row of (results[4]?.results || [])) {
+    for (const row of (results[5]?.results || [])) {
       addEventToBucket(getDayBucket(row.day), row.event, row.total);
     }
-    for (const row of (results[5]?.results || [])) {
+    for (const row of (results[6]?.results || [])) {
       const b = getDayBucket(row.day);
       if (row.kind === 'visit') b.unique_visitors = Number(row.total) || 0;
       if (row.kind === 'download') b.unique_downloaders = Number(row.total) || 0;
@@ -254,16 +372,67 @@ async function handleMetricsSummary(request, env, url) {
     const dailyWindow = allDaysSorted.filter(d => d.day >= sinceDay);
 
     const byStation = {};
-    for (const row of (results[6]?.results || [])) {
+    for (const row of (results[7]?.results || [])) {
       byStation[row.meta] = Number(row.total) || 0;
     }
 
     const byCsvFile = {};
-    for (const row of (results[7]?.results || [])) {
+    for (const row of (results[8]?.results || [])) {
       byCsvFile[row.meta] = Number(row.total) || 0;
     }
 
-    const rangeRow = (results[8]?.results || [])[0] || {};
+    const rangeRow = (results[9]?.results || [])[0] || {};
+
+    const liveDims = { device: {}, os: {}, country: {}, source: {} };
+    for (const row of (results[10]?.results || [])) {
+      if (liveDims[row.dim]) {
+        liveDims[row.dim][row.val] = (liveDims[row.dim][row.val] || 0) + (Number(row.total) || 0);
+      }
+    }
+
+    // Visão consolidada desde 01/12/2026: histórico pré-D1 + D1 ao vivo (sem duplicar dias)
+    const combinedDailyMap = new Map();
+    let histPreD1Total = 0;
+    for (const h of HIST_DAILY_PRE_D1) {
+      combinedDailyMap.set(h.day, { day: h.day, visits: h.visits, downloads: 0, unique_visitors: 0, source: 'cloudflare' });
+      histPreD1Total += h.visits;
+    }
+    for (const d of allDaysSorted) {
+      const extraMorning = d.day === '2026-12-15' ? HIST_DEC15_MORNING_OFFSET : 0;
+      combinedDailyMap.set(d.day, {
+        day: d.day,
+        visits: d.visits + extraMorning,
+        downloads: d.downloads,
+        unique_visitors: d.unique_visitors,
+        source: extraMorning > 0 ? 'hybrid' : 'd1'
+      });
+    }
+    if (!combinedDailyMap.has('2026-12-15')) {
+      combinedDailyMap.set('2026-12-15', { day: '2026-12-15', visits: HIST_DEC15_MORNING_OFFSET, downloads: 0, unique_visitors: 0, source: 'cloudflare' });
+    }
+    const combinedDaily = Array.from(combinedDailyMap.values()).sort((a, b) => a.day.localeCompare(b.day));
+    const combinedTotalVisits = histPreD1Total + HIST_DEC15_MORNING_OFFSET + totals.visits;
+
+    const mergeMaps = (base, live) => {
+      const out = { ...base };
+      for (const [k, v] of Object.entries(live || {})) {
+        out[k] = (out[k] || 0) + (Number(v) || 0);
+      }
+      return out;
+    };
+
+    const combined = {
+      first_day: '2026-12-01',
+      last_day: combinedDaily.length ? combinedDaily[combinedDaily.length - 1].day : today,
+      total_visits: combinedTotalVisits,
+      pre_d1_visits: histPreD1Total + HIST_DEC15_MORNING_OFFSET,
+      d1_visits: totals.visits,
+      daily: combinedDaily,
+      sources: mergeMaps(HIST_DIMS_BASELINE.sources, liveDims.source),
+      devices: mergeMaps(HIST_DIMS_BASELINE.devices, liveDims.device),
+      os: mergeMaps(HIST_DIMS_BASELINE.os, liveDims.os),
+      countries: mergeMaps(HIST_DIMS_BASELINE.countries, liveDims.country)
+    };
 
     return new Response(JSON.stringify({
       configured: true,
@@ -278,7 +447,9 @@ async function handleMetricsSummary(request, env, url) {
       last_30_days: aggregateWindow(since30),
       daily: dailyWindow,
       by_station: byStation,
-      by_csv_file: byCsvFile
+      by_csv_file: byCsvFile,
+      live_dims: liveDims,
+      combined
     }, null, 2), { status: 200, headers: jsonHeaders });
   } catch (err) {
     console.error(JSON.stringify({ message: 'handleMetricsSummary failed', error: err?.message || String(err) }));
@@ -312,16 +483,17 @@ export default {
 
       try {
         const rawText = await request.text();
-        if (rawText && rawText.length <= 512) {
+        if (rawText && rawText.length <= 1024) {
           const parsed = JSON.parse(rawText);
           const event = String(parsed?.event || '').trim();
           const meta = sanitizeMeta(parsed?.meta || '');
+          const ref = String(parsed?.ref || '').slice(0, 240);
           const ua = request.headers.get('User-Agent') || '';
 
           if (CLIENT_ALLOWED_EVENTS.has(event)) {
             const isBotVisit = VISIT_EVENTS.has(event) && BOT_UA_RE.test(ua);
             if (!isBotVisit) {
-              ctx.waitUntil(recordMetric(env, request, event, meta));
+              ctx.waitUntil(recordMetric(env, request, event, meta, ref));
             }
           }
         }

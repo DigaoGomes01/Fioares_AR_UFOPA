@@ -59,7 +59,7 @@ function extractLocalRefs(html, originUrl) {
     }
   }
   // Recursos padrão comuns em clones do portal
-  for (const extra of ['sw.js', 'cache_dados.js', 'story_bgs.js', 'icon.svg', 'manifest.json', 'index_3d.html']) {
+  for (const extra of ['sw.js', 'cache_dados.js', 'story_bgs.js', 'icon.svg', 'manifest.json']) {
     found.add(new URL(extra, originUrl).href);
   }
   return Array.from(found);

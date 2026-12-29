@@ -153,7 +153,6 @@ if ($siteError) {
 
     Write-Host "`n  Detalhamento total por ação:" -ForegroundColor Cyan
     Write-Host "    - Visitas ao painel principal: $($t.page_view)"
-    Write-Host "    - Visitas ao painel 3D:        $($t.page_view_3d)"
     Write-Host "    - Downloads CSV (botão site):  $($t.download_csv_panel)"
     Write-Host "    - Downloads CSV (URL direta):  $($t.download_csv_direct)"
     Write-Host "    - Downloads Story PNG:         $($t.download_story_png)"

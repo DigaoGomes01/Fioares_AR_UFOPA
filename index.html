@@ -4,17 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rede FioAres Brasil — Painel Ao Vivo 24h | Qualidade do Ar na Amazônia</title>
-  <meta name="description" content="Painel de acompanhamento da qualidade do ar nas 5 estações da Rede FioAres na Amazônia (Santarém/Ufopa, Belém, Manaus, Porto Velho e Rio Branco), conforme CONAMA nº 506/2024, Guia Técnico MMA (2026) e CONAMA nº 518/2026. Dados preliminares sujeitos à validação." />
+  <meta name="description" content="Único monitoramento oficial do oeste do Pará (Santarém/Ufopa), integrando as 5 estações oficiais da Rede FioAres na Amazônia (Santarém, Belém, Manaus, Porto Velho e Rio Branco), conforme CONAMA nº 506/2024, Guia Técnico MMA (2026) e CONAMA nº 518/2026. Dados preliminares sujeitos à validação." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="pt_BR" />
   <meta property="og:site_name" content="Rede FioAres Brasil — Painel Ao Vivo 24h" />
-  <meta property="og:title" content="Qualidade do Ar na Amazônia — Painel Rede FioAres (IQAr · Guia MMA 2026)" />
-  <meta property="og:description" content="Acompanhamento de MP2,5 e IQAr (média 24h) nas 5 estações da Rede FioAres na Amazônia (Santarém/Ufopa, Belém, Manaus, Porto Velho e Rio Branco). Dados preliminares sujeitos à validação." />
+  <meta property="og:title" content="Qualidade do Ar na Amazônia — Monitoramento Oficial Rede FioAres (UFOPA)" />
+  <meta property="og:description" content="Único monitoramento oficial do oeste do Pará (Santarém/Ufopa) + 5 estações oficiais da Rede FioAres na Amazônia (IQAr 24h · Guia MMA 2026). Dados preliminares sujeitos à validação." />
   <meta property="og:image" content="og-cover-fioares.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Qualidade do Ar na Amazônia — Rede FioAres 24h" />
+  <meta name="twitter:title" content="Qualidade do Ar na Amazônia — Monitoramento Oficial Rede FioAres 24h" />
   <meta name="twitter:description" content="IQAr (CONAMA 506/2024 & Guia MMA 2026) e referências independentes CONAMA 518/2026 nas 5 estações amazônicas da Rede FioAres." />
   <meta name="twitter:image" content="og-cover-fioares.png" />
   <link rel="manifest" href="manifest.json" />
@@ -2055,8 +2055,552 @@
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .story-modal-box { animation: none !important; }
-      button, .btn-story, .fio-toast { transition: none !important; }
+      .story-modal-box, .adm-shell { animation: none !important; }
+      button, .btn-story, .fio-toast, .adm-btn, .adm-tab { transition: none !important; }
+    }
+
+    /* =========================================================================
+       JANELA SECRETA DE MÉTRICAS AO VIVO (Ctrl + Shift + A)
+       Estética Institucional Rede FioAres · Alta Densidade de Telemetria
+       ========================================================================= */
+    .adm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10050;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(6, 24, 16, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .adm-backdrop.open {
+      display: flex;
+    }
+    .adm-shell {
+      width: 100%;
+      max-width: 980px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: #f2f6f3;
+      color: #0c231b;
+      border-radius: 16px;
+      border: 1px solid rgba(12, 35, 27, 0.14);
+      box-shadow: 0 24px 60px -12px rgba(4, 18, 12, 0.42), 0 4px 14px rgba(4, 18, 12, 0.14);
+      overflow: hidden;
+      animation: admPop 210ms cubic-bezier(0.16, 1, 0.3, 1);
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes admPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .adm-head {
+      background: #0a4227;
+      color: #ffffff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .adm-head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .adm-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .adm-head h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #ffffff;
+    }
+    .adm-kbd {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #d7f3e3;
+    }
+    .adm-sub {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: #bfe4cf;
+    }
+    .adm-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .adm-btn {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adm-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .adm-btn:active { transform: scale(0.97); }
+    .adm-btn.primary {
+      background: #f5c518;
+      color: #0a3620;
+      border-color: #f5c518;
+    }
+    .adm-btn.primary:hover { background: #fcd34d; }
+    .adm-btn.close {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      font-size: 1.2rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .adm-body {
+      padding: 18px 20px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Tela de desbloqueio */
+    .adm-lock {
+      max-width: 440px;
+      margin: 24px auto;
+      background: #ffffff;
+      border: 1px solid #d9e2dc;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 2px 6px rgba(12, 35, 27, 0.05);
+    }
+    .adm-lock h4 {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #0a4227;
+      margin-bottom: 6px;
+    }
+    .adm-lock p {
+      font-size: 0.83rem;
+      color: #52655b;
+      line-height: 1.48;
+      margin-bottom: 16px;
+    }
+    .adm-input {
+      width: 100%;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86rem;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid #bfd0c6;
+      background: #f9fbfa;
+      color: #0c231b;
+      outline: none;
+      margin-bottom: 12px;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .adm-input:focus {
+      border-color: #127342;
+      box-shadow: 0 0 0 3px rgba(18, 115, 66, 0.14);
+      background: #ffffff;
+    }
+    .adm-check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      color: #3f554a;
+      font-weight: 600;
+    }
+    .adm-check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .adm-unlock-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 9px;
+      background: #127342;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: background-color 140ms ease, transform 100ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .adm-unlock-btn:hover { background: #0e5c35; }
+    .adm-unlock-btn:active { transform: scale(0.98); }
+    .adm-err {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      font-size: 0.79rem;
+      font-weight: 600;
+      display: none;
+    }
+
+    /* Barra de abas & status */
+    .adm-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .adm-tabs {
+      display: inline-flex;
+      background: #e2eae5;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+    .adm-tab {
+      border: none;
+      background: transparent;
+      color: #3b5347;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 0.79rem;
+      font-weight: 700;
+      padding: 6px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .adm-tab.active {
+      background: #ffffff;
+      color: #0a4227;
+      box-shadow: 0 1px 3px rgba(12, 35, 27, 0.1);
+    }
+    .adm-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #0a5c36;
+      background: #dcfce7;
+      border: 1px solid #a7e4bf;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .adm-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    /* KPIs */
+    .adm-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .adm-kpi {
+      background: #ffffff;
+      border: 1px solid #d9e2dc;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(12, 35, 27, 0.03);
+    }
+    .adm-kpi.accent {
+      border-left: 4px solid #127342;
+    }
+    .adm-kpi-lbl {
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #4b6358;
+    }
+    .adm-kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #0a4227;
+      line-height: 1.15;
+      margin: 4px 0 3px;
+      letter-spacing: -0.02em;
+    }
+    .adm-kpi-sub {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #52655b;
+    }
+
+    /* Cards de conteúdo */
+    .adm-card {
+      background: #ffffff;
+      border: 1px solid #d9e2dc;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(12, 35, 27, 0.03);
+    }
+    .adm-card-head {
+      background: #127342;
+      color: #ffffff;
+      padding: 9px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .adm-card-head h4 {
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .adm-card-head span {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #d1fae5;
+    }
+    .adm-card-body {
+      padding: 14px 16px;
+    }
+
+    .adm-grid-2 {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 14px;
+    }
+
+    /* Barras de origem */
+    .adm-src-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .adm-src-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+    .adm-src-name {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .adm-src-name small {
+      font-weight: 500;
+      color: #64748b;
+      font-size: 0.73rem;
+    }
+    .adm-src-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #0f172a;
+      white-space: nowrap;
+    }
+    .adm-src-val em {
+      font-style: normal;
+      color: #127342;
+      font-size: 0.73rem;
+      margin-left: 5px;
+    }
+    .adm-track {
+      width: 100%;
+      height: 8px;
+      background: #e8efeb;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .adm-fill {
+      height: 100%;
+      border-radius: 5px;
+    }
+
+    /* Dispositivos */
+    .adm-prop {
+      display: flex;
+      height: 12px;
+      border-radius: 6px;
+      overflow: hidden;
+      gap: 2px;
+      margin-bottom: 12px;
+    }
+    .adm-dev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .adm-dev-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: #f8faf9;
+      border: 1px solid #e2ebe6;
+      gap: 8px;
+    }
+    .adm-dev-row.main {
+      background: #edf7f1;
+      border-color: #b7dec7;
+    }
+    .adm-dev-lbl {
+      font-size: 0.81rem;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .adm-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2.5px;
+      display: inline-block;
+    }
+    .adm-dev-sub {
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .adm-dev-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0a4227;
+      text-align: right;
+      line-height: 1.1;
+    }
+    .adm-dev-cnt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: #475569;
+      text-align: right;
+    }
+    .adm-geo {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e5ece8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .adm-geo span:first-child {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #4b6358;
+    }
+
+    /* Tabela D1 */
+    .adm-table-wrap {
+      overflow-x: auto;
+    }
+    .adm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.79rem;
+    }
+    .adm-table th {
+      text-align: right;
+      padding: 7px 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #4b6358;
+      border-bottom: 1px solid #d9e2dc;
+    }
+    .adm-table th:first-child, .adm-table td:first-child {
+      text-align: left;
+    }
+    .adm-table td {
+      text-align: right;
+      padding: 7px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: #0c231b;
+      border-bottom: 1px solid #eef3f0;
+    }
+    .adm-table tr:last-child td { border-bottom: none; }
+
+    .adm-actions-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .adm-act-chip {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #f8faf9;
+      border: 1px solid #e2ebe6;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .adm-act-chip span {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #475569;
+    }
+    .adm-act-chip strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #0a4227;
+    }
+
+    .adm-note {
+      font-size: 0.74rem;
+      color: #4b6358;
+      font-weight: 600;
+      line-height: 1.42;
+      padding: 8px 11px;
+      border-left: 3px solid #127342;
+      background: #f4f8f5;
+      border-radius: 5px;
+    }
+
+    @media (max-width: 780px) {
+      .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-grid-2 { grid-template-columns: 1fr; }
+      .adm-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .adm-backdrop { padding: 8px; }
+      .adm-body { padding: 14px; }
     }
 
   </style>
@@ -2095,7 +2639,7 @@
       </div>
 
       <h1 id="mainTitle">Qualidade do Ar — Rede FioAres Amazônia</h1>
-      <p id="mainSub">Painel de acompanhamento das 5 estações da Rede FioAres na Amazônia (Santarém, Belém, Manaus, Porto Velho e Rio Branco), com cálculo do <strong>IQAr conforme a Resolução CONAMA nº 506/2024 e o Guia Técnico do MMA (2026)</strong> e seção independente de referências da <strong>Resolução CONAMA nº 518/2026</strong>. <em>Os dados exibidos em tempo real possuem caráter preliminar (pré-validado) e estão sujeitos à validação técnica posterior.</em></p>
+      <p id="mainSub"><strong>Único monitoramento oficial do oeste do Pará (Santarém/Ufopa)</strong>, integrando a rede das <strong>5 estações oficiais da Rede FioAres na Amazônia</strong> (Santarém, Belém, Manaus, Porto Velho e Rio Branco), com cálculo do <strong>IQAr conforme a Resolução CONAMA nº 506/2024 e o Guia Técnico do MMA (2026)</strong> e seção independente de referências da <strong>Resolução CONAMA nº 518/2026</strong>. <em>Os dados exibidos em tempo real possuem caráter preliminar (pré-validado) e estão sujeitos à validação técnica posterior.</em></p>
     </div>
   </header>
 
@@ -2222,7 +2766,7 @@
       </div>
     
       <div class="health-story-bar">
-        <span class="health-story-hint" id="healthStoryHint">📲 Compartilhe este resumo diário da estação selecionada no Status do WhatsApp ou Instagram:</span>
+        <span class="health-story-hint" id="healthStoryHint">📲 Compartilhe este Boletim Oficial UFOPA da estação selecionada no Status do WhatsApp ou Instagram:</span>
         <button type="button" class="btn-story" id="storyCardBtn" onclick="openStoryModal()">📸 Baixar Story (1080×1920)</button>
       </div>
     </section>
@@ -2732,7 +3276,7 @@ const I18N = {
     countdownPrefix: '🔄 Próxima varredura em: ',
     installBtn: '📲 Instalar Aplicativo',
     mainTitlePrefix: 'Qualidade do Ar — ',
-    mainSub: 'Painel de acompanhamento das 5 estações da Rede FioAres na Amazônia (Santarém, Belém, Manaus, Porto Velho e Rio Branco), com cálculo do <strong>IQAr conforme a Resolução CONAMA nº 506/2024 e o Guia Técnico do MMA (2026)</strong> e seção independente de referências da <strong>Resolução CONAMA nº 518/2026</strong>. <em>Os dados exibidos em tempo real possuem caráter preliminar (pré-validado) e estão sujeitos à validação técnica posterior.</em>',
+    mainSub: '<strong>Único monitoramento oficial do oeste do Pará (Santarém/Ufopa)</strong>, integrando a rede das <strong>5 estações oficiais da Rede FioAres na Amazônia</strong> (Santarém, Belém, Manaus, Porto Velho e Rio Branco), com cálculo do <strong>IQAr conforme a Resolução CONAMA nº 506/2024 e o Guia Técnico do MMA (2026)</strong> e seção independente de referências da <strong>Resolução CONAMA nº 518/2026</strong>. <em>Os dados exibidos em tempo real possuem caráter preliminar (pré-validado) e estão sujeitos à validação técnica posterior.</em>',
     stationsHeader: '🇧🇷 Escolha a Estação da Rede FioAres no Brasil (Tempo Real):',
     checkingMMA: '⏳ Verificando as 5 estações no servidor do MMA...',
     monthLabel: '🗓️ Mês:',
@@ -2876,7 +3420,7 @@ const I18N = {
     countdownPrefix: '🔄 Next scan in: ',
     installBtn: '📲 Install App',
     mainTitlePrefix: 'Air Quality — ',
-    mainSub: 'Monitoring dashboard for the 5 FioAres Network stations in the Amazon (Santarém, Belém, Manaus, Porto Velho, and Rio Branco), with <strong>IQAr calculated per CONAMA Resolution No. 506/2024 and the MMA Technical Guide (2026)</strong> and an independent reference section for <strong>CONAMA Resolution No. 518/2026</strong>. <em>Real-time data are preliminary (pre-validated) and subject to subsequent technical validation.</em>',
+    mainSub: '<strong>Sole official air quality monitoring in western Pará (Santarém/Ufopa)</strong>, integrating the network of <strong>5 official FioAres stations in the Amazon</strong> (Santarém, Belém, Manaus, Porto Velho, and Rio Branco), with <strong>IQAr calculated per CONAMA Resolution No. 506/2024 and the MMA Technical Guide (2026)</strong> and an independent reference section for <strong>CONAMA Resolution No. 518/2026</strong>. <em>Real-time data are preliminary (pre-validated) and subject to subsequent technical validation.</em>',
     stationsHeader: '🇧🇷 Select FioAres Network Station in Brazil (Real-Time):',
     checkingMMA: '⏳ Checking 5 stations on MMA server...',
     monthLabel: '🗓️ Month:',
@@ -4983,7 +5527,11 @@ setInterval(() => {
 function trackFioMetric(eventName, meta) {
   try {
     if (!eventName || location.protocol === 'file:') return;
-    const payload = JSON.stringify({ event: eventName, meta: meta || '' });
+    const bodyObj = { event: eventName, meta: meta || '' };
+    if (eventName === 'page_view' && document.referrer) {
+      bodyObj.ref = String(document.referrer).slice(0, 220);
+    }
+    const payload = JSON.stringify(bodyObj);
     if (navigator.sendBeacon) {
       const blob = new Blob([payload], { type: 'application/json' });
       navigator.sendBeacon('/api-metricas/evento', blob);
@@ -5686,8 +6234,8 @@ function drawBroadcastStory(bgImg) {
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 37px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(`MONITORAMENTO DA QUALIDADE DO AR • ${cityClean.toUpperCase()}`, W / 2, 64, W - 64);
+  ctx.font = '800 34px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(`MONITORAMENTO OFICIAL DA QUALIDADE DO AR • ${cityClean.toUpperCase()}`, W / 2, 64, W - 64);
   ctx.fillStyle = '#bbf7d0';
   ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText('CONAMA 506/2024 (IQAr) · Guia Técnico MMA 2026 · CONAMA 518/2026', W / 2, 108, W - 64);
@@ -5710,37 +6258,37 @@ function drawBroadcastStory(bgImg) {
   ctx.fillStyle = fadeGrad;
   ctx.fillRect(0, 680, W, 114);
 
-  // Floating Green Card ("BOLETIM DIÁRIO DA QUALIDADE DO AR")
+  // Floating Green Card ("BOLETIM OFICIAL UFOPA — DA QUALIDADE DO AR")
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
   ctx.shadowBlur = 24;
   ctx.shadowOffsetY = 10;
-  drawRoundedRect(ctx, 28, 252, 472, 236, 24);
-  const heroCardGrad = ctx.createLinearGradient(28, 252, 500, 488);
+  drawRoundedRect(ctx, 28, 248, 504, 242, 24);
+  const heroCardGrad = ctx.createLinearGradient(28, 248, 532, 490);
   heroCardGrad.addColorStop(0, '#0b6b35');
   heroCardGrad.addColorStop(1, '#04381c');
   ctx.fillStyle = heroCardGrad;
   ctx.fill();
   ctx.restore();
 
-  drawRoundedRect(ctx, 28, 252, 472, 236, 24);
+  drawRoundedRect(ctx, 28, 248, 504, 242, 24);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
   ctx.lineWidth = 3;
   ctx.stroke();
 
-  drawIconCalendar(ctx, 50, 278, 56, '#ffffff');
+  drawIconCalendar(ctx, 50, 276, 56, '#ffffff');
   ctx.fillStyle = '#fde047';
-  ctx.font = '800 34px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('BOLETIM DIÁRIO', 120, 306);
+  ctx.font = '800 31px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('BOLETIM OFICIAL UFOPA', 120, 303, 396);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 29px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText('DA QUALIDADE DO AR', 120, 340);
+  ctx.font = '800 28px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText('DA QUALIDADE DO AR', 120, 337, 396);
 
   ctx.fillStyle = '#f1f5f9';
   ctx.font = '600 24px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(stationLabel, 50, 382);
+  ctx.fillText(stationLabel, 50, 380, 464);
   ctx.font = '700 24px "Plus Jakarta Sans", system-ui, sans-serif';
-  ctx.fillText(citySlash, 50, 412);
+  ctx.fillText(citySlash, 50, 410, 464);
 
   drawRoundedRect(ctx, 48, 428, 324, 42, 21);
   ctx.fillStyle = '#facc15';
@@ -5914,22 +6462,64 @@ function drawBroadcastStory(bgImg) {
   ctx.font = '600 15.5px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText(`${stationLabel} • ${dateLong} (${firstH} às ${lastH})`, rx + 76, ry + 69, rw - 94);
 
-  const cLeft = rx + 84;
-  const cTop = ry + 126;
-  const cWidth = rw - 126;
-  const cHeight = 434;
+  const cLeft = rx + 80;
+  const cTop = ry + 144;
+  const cWidth = rw - 100;
+  const cHeight = 416;
   const cBottom = cTop + cHeight;
 
-  let yMax = 100;
-  let yTicks = [0, 15, 50, 75, 100];
-  if (peakMp > 200) { yMax = Math.ceil(peakMp / 50) * 50; yTicks = [0, 50, 75, 125, 200, yMax]; }
-  else if (peakMp > 100) { yMax = Math.ceil(peakMp / 25) * 25; yTicks = [0, 25, 50, 75, 100, yMax]; }
+  // Escala Y uniforme com folga superior garantida (headroom >= 15%) para nenhum rótulo colidir com barra ou topo
+  const dataCeiling = Math.max(peakMp, effectiveMp24 > 0 ? effectiveMp24 : 0);
+  const targetMax = Math.max(80, dataCeiling * 1.15);
+  let yStep = 25;
+  if (targetMax > 350) yStep = 100;
+  else if (targetMax > 175) yStep = 50;
+  const yMax = Math.max(100, Math.ceil(targetMax / yStep) * yStep);
+  const yTicks = [];
+  for (let tickVal = 0; tickVal <= yMax; tickVal += yStep) yTicks.push(tickVal);
   const valToY = v => cBottom - (Math.min(v, yMax) / yMax) * cHeight;
 
-  // Grade horizontal limpa para série horária (sem categorias oficiais de IQAr ou CONAMA 518 sobre registros horários)
+  // Selo da média 24h posicionado na faixa superior dedicada (fora da área das barras, nunca tampa dados)
+  if (effectiveMp24 > 0) {
+    const avgPrefix = useRolling24h ? 'Média móvel 24h:' : 'Média 24h do dia:';
+    const avgValTxt = `${formatPtBrNumber(effectiveMp24, 1)} µg/m³`;
+    ctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
+    const prefixW = ctx.measureText(avgPrefix).width;
+    ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
+    const valW = ctx.measureText(avgValTxt).width;
+    const swatchW = 20, padX = 12, gap1 = 8, gap2 = 6;
+    const pillW = Math.min(cWidth, Math.ceil(padX * 2 + swatchW + gap1 + prefixW + gap2 + valW));
+    const pillH = 30;
+    const pillX = cLeft + cWidth - pillW;
+    const pillY = ry + 98;
+
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 8);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+
+    ctx.save();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(pillX + padX, pillY + pillH / 2);
+    ctx.lineTo(pillX + padX + swatchW, pillY + pillH / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 13px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(avgPrefix, pillX + padX + swatchW + gap1, pillY + 19.5);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 14px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(avgValTxt, pillX + padX + swatchW + gap1 + prefixW + gap2, pillY + 19.5);
+  }
+
+  // Grade horizontal limpa e uniforme para série horária
   yTicks.forEach(tick => {
     const ty = valToY(tick);
-    ctx.strokeStyle = tick === 0 ? '#64748b' : 'rgba(100, 116, 139, 0.25)';
+    ctx.strokeStyle = tick === 0 ? '#64748b' : 'rgba(100, 116, 139, 0.24)';
     ctx.lineWidth = tick === 0 ? 2 : 1.2;
     ctx.beginPath();
     ctx.moveTo(cLeft, ty);
@@ -5937,9 +6527,9 @@ function drawBroadcastStory(bgImg) {
     ctx.stroke();
 
     ctx.fillStyle = '#475569';
-    ctx.font = '600 17px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.font = '600 16px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(String(tick), cLeft - 10, ty + 6);
+    ctx.fillText(String(tick), cLeft - 10, ty + 5.5);
   });
   ctx.textAlign = 'left';
 
@@ -5951,10 +6541,10 @@ function drawBroadcastStory(bgImg) {
   ctx.stroke();
 
   ctx.save();
-  ctx.translate(rx + 28, cTop + cHeight / 2);
+  ctx.translate(rx + 24, cTop + cHeight / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = '#334155';
-  ctx.font = '700 20px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '700 19px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('MP₂,₅ horário (µg/m³)', 0, 0);
   ctx.restore();
@@ -5962,11 +6552,16 @@ function drawBroadcastStory(bgImg) {
   const barCount = Math.max(dayRows.length, 1);
   const slotW = cWidth / barCount;
   const barW = Math.max(8, Math.min(20, slotW * 0.68));
+  const valFontSize = slotW >= 34 ? 14.5 : (slotW >= 26 ? 12.5 : 10.5);
+  const hourFontSize = barCount <= 16 ? 12 : 9.5;
 
+  // 1) Desenha as barras e os rótulos de hora no eixo X
+  const barLabels = [];
   dayRows.forEach((r, i) => {
     const mp = Number(r.mp);
     const band = getHourlyStoryBand(mp);
     const bx = cLeft + i * slotW + (slotW - barW) / 2;
+    const cx = bx + barW / 2;
     const by = valToY(mp);
     const bh = Math.max(3, cBottom - by);
 
@@ -5974,44 +6569,82 @@ function drawBroadcastStory(bgImg) {
     drawRoundedRect(ctx, bx, by, barW, bh, { tl: 4, tr: 4, br: 0, bl: 0 });
     ctx.fill();
 
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '800 15px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(String(roundMmaHalfToEven(mp)), bx + barW / 2, Math.max(cTop + 14, by - 6));
-
     ctx.fillStyle = '#334155';
-    ctx.font = '600 12px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(r.h.slice(0, 2) + 'h', bx + barW / 2, cBottom + 20);
-  });
-  ctx.textAlign = 'left';
+    ctx.font = `600 ${hourFontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(r.h.slice(0, 2) + 'h', cx, cBottom + 20, slotW - 1);
 
-  // Linha da média de 24h (diária fechada ou móvel 24h quando o dia está em andamento)
+    const valTxt = String(roundMmaHalfToEven(mp));
+    ctx.font = `800 ${valFontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    barLabels.push({
+      cx,
+      barTop: by,
+      y: by - 7,
+      text: valTxt,
+      w: ctx.measureText(valTxt).width
+    });
+  });
+
+  // 2) Linha tracejada da média 24h (desenhada ANTES dos números das barras para nunca cortar algarismos)
   if (effectiveMp24 > 0) {
     const yAvg = valToY(effectiveMp24);
     ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(cLeft + 1, yAvg);
+    ctx.lineTo(cLeft + cWidth, yAvg);
+    ctx.stroke();
+
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.2;
     ctx.setLineDash([8, 5]);
     ctx.beginPath();
-    ctx.moveTo(cLeft, yAvg);
+    ctx.moveTo(cLeft + 1, yAvg);
     ctx.lineTo(cLeft + cWidth, yAvg);
     ctx.stroke();
     ctx.restore();
-
-    const avgBoxW = 152, avgBoxH = 44;
-    const avgX = cLeft + cWidth - avgBoxW - 4;
-    const avgY = Math.max(cTop + 4, yAvg - avgBoxH - 8);
-    drawRoundedRect(ctx, avgX, avgY, avgBoxW, avgBoxH, 9);
-    ctx.fillStyle = '#0f172a';
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.font = '700 13px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(useRolling24h ? 'Média móvel 24h:' : 'Média 24h do dia:', avgX + avgBoxW / 2, avgY + 17);
-    ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
-    ctx.fillText(`${formatPtBrNumber(effectiveMp24, 1)} µg/m³`, avgX + avgBoxW / 2, avgY + 36);
-    ctx.textAlign = 'left';
   }
+
+  // 3) Anti-colisão e desenho dos números sobre as barras (com halo branco nítido)
+  const minLabelY = cTop + valFontSize + 2;
+  for (let i = 0; i < barLabels.length; i++) {
+    const cur = barLabels[i];
+    cur.y = Math.max(minLabelY, cur.y);
+    if (i > 0) {
+      const prev = barLabels[i - 1];
+      const horizOverlap = Math.abs(cur.cx - prev.cx) < (cur.w + prev.w) / 2 + 2;
+      const vertOverlap = Math.abs(cur.y - prev.y) < valFontSize + 2;
+      if (horizOverlap && vertOverlap) {
+        cur.y = Math.max(minLabelY, Math.min(cur.y, prev.y) - (valFontSize + 3));
+      }
+    }
+  }
+
+  ctx.font = `800 ${valFontSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  barLabels.forEach(lbl => {
+    // Se o rótulo precisou subir para evitar colisão horizontal em dias 24h, desenha guia discreta até a barra
+    if (lbl.barTop - lbl.y > 14) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lbl.cx, lbl.barTop - 2);
+      ctx.lineTo(lbl.cx, lbl.y + 3);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.lineWidth = 3.5;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(lbl.text, lbl.cx, lbl.y);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(lbl.text, lbl.cx, lbl.y);
+    ctx.restore();
+  });
+  ctx.textAlign = 'left';
 
   // Legenda com as 5 cores da régua do IQAr (CONAMA 506/2024 & Guia MMA 2026) — nota metodológica 24h preservada
   const legendItems = [
@@ -6211,8 +6844,8 @@ async function shareStoryNative() {
     const file = new File([blob], `boletim_story_${st.fioId}.png`, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: `Resumo Diário da Qualidade do Ar — ${st.city} (Rede FioAres)`,
-        text: `Monitoramento Rede FioAres (CONAMA 506/2024, Guia MMA 2026 & CONAMA 518/2026) — ${st.city}. Dados preliminares sujeitos à validação.`,
+        title: `Boletim Oficial UFOPA — Qualidade do Ar — ${st.city} (Rede FioAres)`,
+        text: `Monitoramento oficial Rede FioAres / UFOPA (CONAMA 506/2024, Guia MMA 2026 & CONAMA 518/2026) — ${st.city}. Dados preliminares sujeitos à validação.`,
         files: [file]
       });
       trackFioMetric('share_story', st.fioId);
@@ -6231,12 +6864,12 @@ applyLanguage = function() {
   const setTxt = (id, pt, en) => { const el = document.getElementById(id); if (el) el.textContent = isEn ? en : pt; };
   setTxt('storyHeaderBtn', '📸 Gerar Story', '📸 Create Story');
   setTxt('storyCardBtn', '📸 Baixar Story (1080×1920)', '📸 Download Story (1080×1920)');
-  setTxt('healthStoryHint', '📲 Compartilhe este resumo diário da estação selecionada no Status do WhatsApp ou Instagram:', '📲 Share this daily summary for the selected station on WhatsApp or Instagram Stories:');
+  setTxt('healthStoryHint', '📲 Compartilhe este Boletim Oficial UFOPA da estação selecionada no Status do WhatsApp ou Instagram:', '📲 Share this Official UFOPA Bulletin for the selected station on WhatsApp or Instagram Stories:');
   setTxt('osEyebrow', 'CIÊNCIA ABERTA · REPOSITÓRIO · CITAÇÃO ACADÊMICA', 'OPEN SCIENCE · REPOSITORY · ACADEMIC CITATION');
   setTxt('osTitle', 'Código Aberto, Dados Auditáveis e Registro Científico (GitHub & Zenodo)', 'Open Source, Auditable Data & Scientific Archiving (GitHub & Zenodo)');
   setTxt('osDesc', 'Arquitetura aberta sob licença MIT com séries históricas em CSV, metodologia alinhada à CONAMA 506/2024, Guia Técnico MMA (2026) e CONAMA 518/2026, e arquivamento para citação acadêmica.', 'Open architecture under MIT license with downloadable CSV time series, methodology aligned with CONAMA 506/2024, MMA Technical Guide (2026), and CONAMA 518/2026, and archiving for academic citation.');
   setTxt('copyAbntLabel', 'Copiar Citação ABNT', 'Copy Citation');
-  setTxt('storyModalTitle', '📸 Resumo Diário Story (1080×1920)', '📸 Daily Story Summary (1080×1920)');
+  setTxt('storyModalTitle', '📸 Boletim Oficial UFOPA — Story (1080×1920)', '📸 Official UFOPA Bulletin — Story (1080×1920)');
   setTxt('storyDateLabel', '📅 Dia do Boletim:', '📅 Bulletin Date:');
   setTxt('storyDownloadBtn', '⬇️ Baixar PNG', '⬇️ Download PNG');
   setTxt('storyShareBtn', '📤 Compartilhar', '📤 Share');
@@ -6248,7 +6881,7 @@ applyLanguage = function() {
   <div class="story-modal-backdrop" id="storyModal" role="dialog" aria-modal="true" aria-labelledby="storyModalTitle" onclick="if(event.target===this)closeStoryModal()">
     <div class="story-modal-box">
       <div class="story-modal-head">
-        <h3 id="storyModalTitle">📸 Resumo Diário Story (1080×1920)</h3>
+        <h3 id="storyModalTitle">📸 Boletim Oficial UFOPA — Story (1080×1920)</h3>
         <button type="button" class="story-modal-close" onclick="closeStoryModal()" aria-label="Fechar">&times;</button>
       </div>
       <div class="story-modal-body">
@@ -6271,6 +6904,888 @@ applyLanguage = function() {
   </div>
 
   <div class="fio-toast" id="fioToast" role="status" aria-live="polite"></div>
+
+  <!-- JANELA SECRETA DE MÉTRICAS AO VIVO (Atalhos: Alt + Shift + A / Ctrl + Alt + A) -->
+  <div class="adm-backdrop" id="adminMetricsModal" role="dialog" aria-modal="true" aria-labelledby="admModalTitle" onclick="if(event.target===this)window.__closeAdminMetrics()">
+    <div class="adm-shell">
+      <div class="adm-head">
+        <div class="adm-head-left">
+          <div class="adm-title-row">
+            <h3 id="admModalTitle">Telemetria de Acessos · Rede FioAres</h3>
+            <span class="adm-kbd">Alt+Shift+A</span>
+          </div>
+          <div class="adm-sub" id="admModalSub">Painel privado em tempo real · Cloudflare D1 (UTC-3)</div>
+        </div>
+        <div class="adm-head-actions">
+          <button type="button" class="adm-btn" id="admRefreshBtn" style="display:none;" onclick="window.__reloadAdminMetrics()">Atualizar</button>
+          <button type="button" class="adm-btn primary" id="admExportPngBtn" style="display:none;" onclick="window.__exportAdminMetricsPng()">Baixar PNG (1080×1350)</button>
+          <button type="button" class="adm-btn" id="admLogoutBtn" style="display:none;" onclick="window.__logoutAdminMetrics()">Sair</button>
+          <button type="button" class="adm-btn close" onclick="window.__closeAdminMetrics()" aria-label="Fechar">&times;</button>
+        </div>
+      </div>
+
+      <div class="adm-body" id="admBody">
+        <div class="adm-lock" id="admLockView">
+          <h4>Acesso restrito ao painel de métricas</h4>
+          <p>Insira a sua <code>METRICS_API_KEY</code> para consultar o banco D1 ao vivo. A chave fica salva apenas neste navegador se você marcar a opção abaixo.</p>
+          <form id="admKeyForm" onsubmit="window.__submitAdminKey(event)">
+            <input type="password" class="adm-input" id="admKeyInput" placeholder="Cole sua METRICS_API_KEY..." autocomplete="off" spellcheck="false" required />
+            <div class="adm-check-row">
+              <label><input type="checkbox" id="admRememberKey" checked /> Lembrar neste navegador</label>
+              <span style="color:#64748b;font-family:'JetBrains Mono',monospace;font-size:0.72rem;">Esc fecha</span>
+            </div>
+            <button type="submit" class="adm-unlock-btn" id="admUnlockBtn">Desbloquear e carregar dados</button>
+          </form>
+          <div class="adm-err" id="admErrBox"></div>
+        </div>
+
+        <div id="admDashView" style="display:none;flex-direction:column;gap:14px;"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'fioares_admin_metrics_key_v1';
+  let currentKey = '';
+  let currentData = null;
+  let activeTab = 'combined'; // 'combined' | 'd1'
+
+  const fmtInt = (n) => Number(n || 0).toLocaleString('pt-BR');
+  const fmtPct = (v, tot) => tot > 0 ? ((v / tot) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+  const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  const fmtDayBr = (iso) => {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}` : iso;
+  };
+  const fmtFullBr = (iso) => {
+    const p = String(iso || '').split('-');
+    return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+  };
+
+  function getStoredKey() {
+    try { return localStorage.getItem(STORAGE_KEY) || ''; } catch { return ''; }
+  }
+  function saveStoredKey(k) {
+    try { if (k) localStorage.setItem(STORAGE_KEY, k); else localStorage.removeItem(STORAGE_KEY); } catch {}
+  }
+
+  function showErr(msg) {
+    const el = document.getElementById('admErrBox');
+    if (!el) return;
+    if (!msg) { el.style.display = 'none'; el.textContent = ''; return; }
+    el.textContent = msg;
+    el.style.display = 'block';
+  }
+
+  function setHeaderUnlocked(unlocked) {
+    const show = unlocked ? '' : 'none';
+    const rBtn = document.getElementById('admRefreshBtn');
+    const eBtn = document.getElementById('admExportPngBtn');
+    const lBtn = document.getElementById('admLogoutBtn');
+    if (rBtn) rBtn.style.display = show;
+    if (eBtn) eBtn.style.display = show;
+    if (lBtn) lBtn.style.display = show;
+  }
+
+  function showLockScreen(errMsg) {
+    setHeaderUnlocked(false);
+    const lock = document.getElementById('admLockView');
+    const dash = document.getElementById('admDashView');
+    if (lock) lock.style.display = 'block';
+    if (dash) dash.style.display = 'none';
+    showErr(errMsg || '');
+    const inp = document.getElementById('admKeyInput');
+    if (inp) setTimeout(() => inp.focus(), 40);
+  }
+
+  function openModal() {
+    const modal = document.getElementById('adminMetricsModal');
+    if (!modal) return;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    const saved = currentKey || getStoredKey();
+    if (saved) {
+      currentKey = saved;
+      fetchAndRender(saved);
+    } else {
+      showLockScreen('');
+    }
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('adminMetricsModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function toggleModal() {
+    const modal = document.getElementById('adminMetricsModal');
+    if (!modal) return;
+    if (modal.classList.contains('open')) closeModal();
+    else openModal();
+  }
+
+  async function fetchAndRender(key) {
+    const lock = document.getElementById('admLockView');
+    const dash = document.getElementById('admDashView');
+    const sub = document.getElementById('admModalSub');
+    const unlockBtn = document.getElementById('admUnlockBtn');
+    const refreshBtn = document.getElementById('admRefreshBtn');
+
+    showErr('');
+    if (unlockBtn) { unlockBtn.disabled = true; unlockBtn.textContent = 'Consultando D1 ao vivo...'; }
+    if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Atualizando...'; }
+
+    try {
+      const resp = await fetch('/api-metricas/resumo?dias=60', {
+        method: 'GET',
+        headers: {
+          'Authorization': 'Bearer ' + key.trim(),
+          'Accept': 'application/json'
+        },
+        cache: 'no-store'
+      });
+
+      const ct = resp.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error('Endpoint /api-metricas/resumo indisponível neste ambiente (abra no domínio publicado Cloudflare Pages).');
+      }
+
+      const payload = await resp.json();
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          saveStoredKey('');
+          currentKey = '';
+          throw new Error('Chave inválida (HTTP 401). Verifique sua METRICS_API_KEY.');
+        }
+        throw new Error(payload?.error || ('Erro HTTP ' + resp.status));
+      }
+
+      currentData = payload;
+      currentKey = key.trim();
+      if (!payload.combined) activeTab = 'd1';
+
+      if (lock) lock.style.display = 'none';
+      if (dash) dash.style.display = 'flex';
+      setHeaderUnlocked(true);
+
+      const dtNow = new Date();
+      if (sub) {
+        sub.textContent = `Atualizado às ${dtNow.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' })} · fuso ${payload.timezone || 'UTC-3'}`;
+      }
+      renderDashboard();
+    } catch (err) {
+      showLockScreen(err?.message || 'Falha ao consultar métricas.');
+    } finally {
+      if (unlockBtn) { unlockBtn.disabled = false; unlockBtn.textContent = 'Desbloquear e carregar dados'; }
+      if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = 'Atualizar'; }
+    }
+  }
+
+  function buildBarChartSvg(series, todayIso) {
+    const items = series.slice(-30);
+    if (!items.length) return '<div class="adm-note">Sem registros diários ainda.</div>';
+
+    const W = 900, H = 225;
+    const padL = 46, padR = 14, padT = 26, padB = 30;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const maxVal = Math.max(...items.map(d => d.visits), 100);
+    const yMax = Math.ceil(maxVal / 200) * 200;
+    const peakVal = Math.max(...items.map(d => d.visits));
+    const avgVal = Math.round(items.reduce((s, d) => s + d.visits, 0) / items.length);
+
+    const grid = [];
+    for (let step = 0; step <= 4; step++) {
+      const yv = Math.round((yMax / 4) * step);
+      const yg = padT + plotH * (1 - yv / yMax);
+      const stroke = step === 0 ? '#cbd5e1' : '#e2e8f0';
+      const dash = step === 0 ? '' : 'stroke-dasharray="4 4"';
+      grid.push(`<line x1="${padL}" y1="${yg.toFixed(1)}" x2="${W - padR}" y2="${yg.toFixed(1)}" stroke="${stroke}" ${dash} stroke-width="1"/>`);
+      grid.push(`<text x="${padL - 7}" y="${(yg + 4).toFixed(1)}" fill="#64748b" font-size="11" font-weight="600" text-anchor="end">${fmtInt(yv)}</text>`);
+    }
+
+    const slot = plotW / items.length;
+    const barW = Math.min(36, slot * 0.64);
+    const bars = items.map((d, i) => {
+      const cx = padL + slot * (i + 0.5);
+      const bx = cx - barW / 2;
+      const bh = Math.max(2, plotH * (d.visits / yMax));
+      const by = padT + plotH - bh;
+      const isToday = d.day === todayIso;
+      const isPeak = d.visits === peakVal && peakVal > 0;
+
+      let fill = '#52ad82';
+      if (isPeak) fill = '#0b5d36';
+      else if (isToday) fill = '#94a3b8';
+      else if (d.visits >= yMax * 0.65) fill = '#198754';
+      else if (d.visits >= avgVal) fill = '#3b986a';
+
+      const dayLbl = (d.day.slice(8, 10) || d.day) + (isToday ? '*' : '');
+      const valFont = items.length > 22 ? 9.5 : 10.5;
+      const lblFont = items.length > 22 ? 10 : 11;
+      const txtCol = isPeak ? '#0b5d36' : '#334155';
+      const fw = isPeak ? '800' : '700';
+
+      return (
+        `<g><title>${fmtFullBr(d.day)}: ${fmtInt(d.visits)} visitas${d.downloads ? ' · ' + d.downloads + ' downloads' : ''}</title>` +
+        `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="${fill}"/>` +
+        `<text x="${cx.toFixed(1)}" y="${(by - 5).toFixed(1)}" fill="${txtCol}" font-size="${valFont}" font-weight="${fw}" text-anchor="middle" stroke="#ffffff" stroke-width="3.2" paint-order="stroke">${d.visits}</text>` +
+        `<text x="${cx.toFixed(1)}" y="${H - 9}" fill="#475569" font-size="${lblFont}" font-weight="700" text-anchor="middle">${dayLbl}</text></g>`
+      );
+    }).join('');
+
+    const yAvg = padT + plotH * (1 - avgVal / yMax);
+    const badgeX = Math.min(W - padR - 74, Math.max(padL + 74, padL + plotW * 0.82));
+    const avgLine = `<line x1="${padL}" y1="${yAvg.toFixed(1)}" x2="${W - padR}" y2="${yAvg.toFixed(1)}" stroke="#d97706" stroke-dasharray="6 4" stroke-width="1.7"/>`;
+    const avgBadge =
+      `<rect x="${(badgeX - 70).toFixed(1)}" y="${(yAvg - 25).toFixed(1)}" width="140" height="21" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.1"/>` +
+      `<text x="${badgeX.toFixed(1)}" y="${(yAvg - 11).toFixed(1)}" fill="#92400e" font-size="11" font-weight="800" text-anchor="middle">Média: ~${fmtInt(avgVal)} / dia</text>`;
+
+    return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;height:auto;max-height:240px;">${grid.join('')}${avgLine}${bars}${avgBadge}</svg>`;
+  }
+
+  function renderCombinedTab(d) {
+    const c = d.combined;
+    const daily = c.daily || [];
+    const total = c.total_visits || 0;
+    const daysCount = Math.max(1, daily.length);
+    const avgDay = Math.round(total / daysCount);
+    const peak = daily.reduce((best, x) => x.visits > best.visits ? x : best, { day: '', visits: 0 });
+    const todayVisits = d.today?.visits || 0;
+    const todayUniq = d.today?.unique_visitors || 0;
+    const totalDl = d.totals?.downloads || 0;
+
+    // Origem
+    const srcMeta = {
+      'direto': { label: 'Acesso Direto', sub: '(WhatsApp, PWA e link salvo)', col: '#127342' },
+      'ufopa.edu.br': { label: 'Site da UFOPA', sub: '(ufopa.edu.br)', col: '#0284c7' },
+      'google.com': { label: 'Busca no Google', sub: '(google.com)', col: '#d97706' },
+      'instagram.com': { label: 'Instagram', sub: '(instagram.com)', col: '#9333ea' },
+      'g1.globo.com': { label: 'Portal G1 Globo', sub: '(g1.globo.com)', col: '#dc2626' }
+    };
+    const srcEntries = Object.entries(c.sources || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const srcSum = Math.max(1, Object.values(c.sources || {}).reduce((s, v) => s + v, 0));
+    const srcHtml = srcEntries.map(([k, v]) => {
+      const m = srcMeta[k] || { label: k, sub: '', col: '#64748b' };
+      const pctNum = (v / srcSum) * 100;
+      return `<div>
+        <div class="adm-src-top">
+          <div class="adm-src-name">${escHtml(m.label)} <small>${escHtml(m.sub)}</small></div>
+          <div class="adm-src-val">${fmtInt(v)} <em>${pctNum.toFixed(1).replace('.', ',')}%</em></div>
+        </div>
+        <div class="adm-track"><div class="adm-fill" style="width:${Math.max(1.2, pctNum).toFixed(1)}%;background:${m.col};"></div></div>
+      </div>`;
+    }).join('');
+
+    // Dispositivos & SO
+    const devMob = c.devices?.mobile || 0;
+    const devDesk = c.devices?.desktop || 0;
+    const devTab = c.devices?.tablet || 0;
+    const devTot = Math.max(1, devMob + devDesk + devTab);
+    const mobP = (devMob / devTot) * 100;
+    const deskP = (devDesk / devTot) * 100;
+    const tabP = (devTab / devTot) * 100;
+
+    const os = c.os || {};
+    const osTot = Math.max(1, Object.values(os).reduce((s, v) => s + v, 0));
+    const countryNames = { BR: 'Brasil', US: 'EUA', IE: 'Irlanda', PT: 'Portugal', AR: 'Argentina', CO: 'Colômbia', GB: 'Reino Unido', DE: 'Alemanha' };
+    const topCountries = Object.entries(c.countries || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const cTot = Math.max(1, Object.values(c.countries || {}).reduce((s, v) => s + v, 0));
+    const geoHtml = topCountries.map(([code, val], idx) => {
+      const nm = countryNames[code] || code;
+      return idx === 0
+        ? `${escHtml(nm)} <strong style="color:#127342">${fmtInt(val)} (${fmtPct(val, cTot)})</strong>`
+        : `${escHtml(nm)} ${fmtInt(val)}`;
+    }).join(' · ');
+
+    const periodLabel = `${fmtDayBr(c.first_day)} a ${fmtFullBr(c.last_day)}`;
+
+    return `
+      <div class="adm-kpis">
+        <div class="adm-kpi accent">
+          <div class="adm-kpi-lbl">Total (${fmtDayBr(c.first_day)}–${fmtDayBr(c.last_day)})</div>
+          <div class="adm-kpi-val">${fmtInt(total)}</div>
+          <div class="adm-kpi-sub">${fmtPct(c.countries?.BR || 0, cTot)} no Brasil · ${daysCount} dias</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-lbl">Ritmo diário</div>
+          <div class="adm-kpi-val">~${fmtInt(avgDay)}</div>
+          <div class="adm-kpi-sub">Pico de ${fmtInt(peak.visits)} em ${fmtDayBr(peak.day)}</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-lbl">Hoje (${fmtDayBr(d.today?.day || '')})</div>
+          <div class="adm-kpi-val">${fmtInt(todayVisits)}</div>
+          <div class="adm-kpi-sub">${fmtInt(todayUniq)} visitantes únicos hoje</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-lbl">Downloads (D1)</div>
+          <div class="adm-kpi-val">${fmtInt(totalDl)}</div>
+          <div class="adm-kpi-sub">${fmtInt(d.totals?.download_csv_direct + d.totals?.download_csv_panel)} CSV · ${fmtInt(d.totals?.download_story_png)} Story · ${fmtInt(d.totals?.pwa_install)} PWA</div>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <h4>Evolução diária de visitas — ${periodLabel}</h4>
+          <span>01–14/12 Cloudflare · 15/12 em diante D1 ao vivo (*hoje parcial)</span>
+        </div>
+        <div class="adm-card-body">
+          ${buildBarChartSvg(daily, d.today?.day || '')}
+        </div>
+      </div>
+
+      <div class="adm-grid-2">
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <h4>De onde vêm os acessos</h4>
+            <span>Acumulado + ao vivo</span>
+          </div>
+          <div class="adm-card-body">
+            <div class="adm-src-list">${srcHtml}</div>
+            <div class="adm-note" style="margin-top:12px;">
+              Links abertos pelo WhatsApp, Stories e aplicativo instalado (PWA) são contabilizados em Acesso Direto.
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-card">
+          <div class="adm-card-head">
+            <h4>Como as pessoas acessam</h4>
+            <span>Dispositivos &amp; Países</span>
+          </div>
+          <div class="adm-card-body">
+            <div class="adm-prop">
+              <div style="width:${mobP.toFixed(1)}%;background:#127342;"></div>
+              <div style="width:${deskP.toFixed(1)}%;background:#0284c7;"></div>
+              <div style="width:${Math.max(1, tabP).toFixed(1)}%;background:#d97706;"></div>
+            </div>
+            <div class="adm-dev-list">
+              <div class="adm-dev-row main">
+                <div>
+                  <div class="adm-dev-lbl"><span class="adm-swatch" style="background:#127342;"></span> Celular (Mobile)</div>
+                  <div class="adm-dev-sub">Android: ${fmtInt(os.Android)} (${fmtPct(os.Android || 0, osTot)}) · iOS: ${fmtInt(os.iOS)} (${fmtPct(os.iOS || 0, osTot)})</div>
+                </div>
+                <div>
+                  <div class="adm-dev-pct">${mobP.toFixed(1).replace('.', ',')}%</div>
+                  <div class="adm-dev-cnt">${fmtInt(devMob)} visitas</div>
+                </div>
+              </div>
+              <div class="adm-dev-row">
+                <div>
+                  <div class="adm-dev-lbl"><span class="adm-swatch" style="background:#0284c7;"></span> Computador (Desktop)</div>
+                  <div class="adm-dev-sub">Windows ${fmtInt(os.Windows)} · MacOS ${fmtInt(os.MacOS)} · Linux ${fmtInt(os.Linux)}</div>
+                </div>
+                <div>
+                  <div class="adm-dev-pct" style="color:#0369a1;">${deskP.toFixed(1).replace('.', ',')}%</div>
+                  <div class="adm-dev-cnt">${fmtInt(devDesk)} visitas</div>
+                </div>
+              </div>
+              <div class="adm-dev-row">
+                <div>
+                  <div class="adm-dev-lbl"><span class="adm-swatch" style="background:#d97706;"></span> Tablet</div>
+                  <div class="adm-dev-sub">Acesso em telas médias</div>
+                </div>
+                <div>
+                  <div class="adm-dev-pct" style="color:#b45309;">${tabP.toFixed(1).replace('.', ',')}%</div>
+                  <div class="adm-dev-cnt">${fmtInt(devTab)} visitas</div>
+                </div>
+              </div>
+            </div>
+            <div class="adm-geo">
+              <span>Países</span>
+              <span>${geoHtml}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderD1Tab(d) {
+    const t = d.totals || {};
+    const h = d.today || {};
+    const s7 = d.last_7_days || {};
+    const dailyDesc = d.daily || [];
+    const dailyAsc = [...dailyDesc].reverse();
+
+    const rowsHtml = dailyDesc.slice(0, 21).map(row => {
+      const csvTot = (row.download_csv_panel || 0) + (row.download_csv_direct || 0);
+      return `<tr>
+        <td>${fmtFullBr(row.day)}</td>
+        <td>${fmtInt(row.visits)}</td>
+        <td>${fmtInt(row.unique_visitors)}</td>
+        <td>${fmtInt(row.downloads)}</td>
+        <td>${fmtInt(csvTot)}</td>
+        <td>${fmtInt(row.download_story_png)}</td>
+        <td>${fmtInt(row.pwa_install)}</td>
+      </tr>`;
+    }).join('');
+
+    const stationsHtml = Object.entries(d.by_station || {}).map(([k, v]) =>
+      `<div class="adm-act-chip"><span>Story · ${escHtml(k.replace('fioares-', ''))}</span><strong>${fmtInt(v)}</strong></div>`
+    ).join('');
+
+    return `
+      <div class="adm-kpis">
+        <div class="adm-kpi accent">
+          <div class="adm-kpi-lbl">Total D1 (desde ${fmtDayBr(d.first_day || '')})</div>
+          <div class="adm-kpi-val">${fmtInt(t.visits)}</div>
+          <div class="adm-kpi-sub">${fmtInt(t.unique_visitors)} únicos/dia somados</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-lbl">Hoje (${fmtDayBr(h.day || '')})</div>
+          <div class="adm-kpi-val">${fmtInt(h.visits)}</div>
+          <div class="adm-kpi-sub">${fmtInt(h.unique_visitors)} únicos · ${fmtInt(h.downloads)} downloads</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-lbl">Últimos 7 dias</div>
+          <div class="adm-kpi-val">${fmtInt(s7.visits)}</div>
+          <div class="adm-kpi-sub">${fmtInt(s7.unique_visitors)} únicos · ${fmtInt(s7.downloads)} downloads</div>
+        </div>
+        <div class="adm-kpi">
+          <div class="adm-kpi-lbl">Downloads totais</div>
+          <div class="adm-kpi-val">${fmtInt(t.downloads)}</div>
+          <div class="adm-kpi-sub">${fmtInt(t.unique_downloaders)} usuários que baixaram</div>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <h4>Visitas diárias — Banco D1 (1-a-1 · UTC-3)</h4>
+          <span>Contagem exata sem amostragem</span>
+        </div>
+        <div class="adm-card-body">
+          ${buildBarChartSvg(dailyAsc, h.day || '')}
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <h4>Detalhamento por ação</h4>
+          <span>Total acumulado no D1</span>
+        </div>
+        <div class="adm-card-body">
+          <div class="adm-actions-grid">
+            <div class="adm-act-chip"><span>Visitas painel</span><strong>${fmtInt(t.page_view)}</strong></div>
+            <div class="adm-act-chip"><span>CSV (botão site)</span><strong>${fmtInt(t.download_csv_panel)}</strong></div>
+            <div class="adm-act-chip"><span>CSV (URL direta)</span><strong>${fmtInt(t.download_csv_direct)}</strong></div>
+            <div class="adm-act-chip"><span>Story PNG</span><strong>${fmtInt(t.download_story_png)}</strong></div>
+            <div class="adm-act-chip"><span>Shares Story</span><strong>${fmtInt(t.share_story)}</strong></div>
+            <div class="adm-act-chip"><span>App PWA / ABNT</span><strong>${fmtInt(t.pwa_install)} / ${fmtInt(t.citation_copy)}</strong></div>
+            ${stationsHtml}
+          </div>
+        </div>
+      </div>
+
+      <div class="adm-card">
+        <div class="adm-card-head">
+          <h4>Histórico diário detalhado (D1)</h4>
+          <span>Últimos ${Math.min(21, dailyDesc.length)} dias</span>
+        </div>
+        <div class="adm-card-body adm-table-wrap">
+          <table class="adm-table">
+            <thead>
+              <tr><th>Dia</th><th>Visitas</th><th>Únicos</th><th>Downloads</th><th>CSV</th><th>Story</th><th>PWA</th></tr>
+            </thead>
+            <tbody>${rowsHtml || '<tr><td colspan="7" style="text-align:center;">Sem registros</td></tr>'}</tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDashboard() {
+    const dash = document.getElementById('admDashView');
+    if (!dash || !currentData) return;
+    const hasCombined = Boolean(currentData.combined);
+    if (!hasCombined) activeTab = 'd1';
+
+    const toolbar = `
+      <div class="adm-toolbar">
+        <div class="adm-tabs">
+          ${hasCombined ? `<button type="button" class="adm-tab ${activeTab === 'combined' ? 'active' : ''}" onclick="window.__setAdminTab('combined')">Consolidado (desde 01/12)</button>` : ''}
+          <button type="button" class="adm-tab ${activeTab === 'd1' ? 'active' : ''}" onclick="window.__setAdminTab('d1')">D1 Ao Vivo (1-a-1)</button>
+        </div>
+        <span class="adm-live-pill"><span class="adm-live-dot"></span> Conectado ao D1</span>
+      </div>
+    `;
+
+    const content = activeTab === 'combined' && hasCombined
+      ? renderCombinedTab(currentData)
+      : renderD1Tab(currentData);
+
+    dash.innerHTML = toolbar + content;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // Exporta o infográfico 1080×1350 ao vivo direto pelo navegador
+  async function exportAdminPng() {
+    if (!currentData) return;
+    const c = currentData.combined || {
+      first_day: currentData.first_day || '2026-12-15',
+      last_day: currentData.today?.day || '',
+      total_visits: currentData.totals?.visits || 0,
+      daily: [...(currentData.daily || [])].reverse(),
+      sources: { direto: currentData.totals?.visits || 0 },
+      devices: { mobile: 0, desktop: 0, tablet: 0 },
+      os: {},
+      countries: { BR: currentData.totals?.visits || 0 }
+    };
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+    const font = '"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+
+    // Fundo
+    ctx.fillStyle = '#eef2ef';
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Top bar
+    ctx.fillStyle = '#0a4227';
+    ctx.fillRect(0, 0, 1080, 56);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 18px ${font}`;
+    ctx.fillText('PAINEL DA QUALIDADE DO AR NA AMAZÔNIA · REDE FIOARES', 36, 35);
+    ctx.fillStyle = '#c8ead8';
+    ctx.font = `600 13.5px ${font}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('CONAMA nº 506/2024 & nº 518/2026', 1044, 34);
+    ctx.textAlign = 'left';
+
+    // Hero banner
+    const grad = ctx.createLinearGradient(0, 56, 1080, 300);
+    grad.addColorStop(0, '#0a4227');
+    grad.addColorStop(1, '#145a3a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 56, 1080, 232);
+
+    // Hero card
+    drawRoundedRect(ctx, 36, 80, 650, 162, 16);
+    ctx.fillStyle = 'rgba(8, 52, 30, 0.88)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    drawRoundedRect(ctx, 60, 100, 355, 25, 6);
+    ctx.fillStyle = '#f5c518';
+    ctx.fill();
+    ctx.fillStyle = '#0a3620';
+    ctx.font = `800 12px ${font}`;
+    ctx.fillText(`BALANÇO AO VIVO · ${fmtDayBr(c.first_day)} A ${fmtFullBr(c.last_day)}`, 71, 117);
+
+    const daysCount = Math.max(1, (c.daily || []).length);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 30px ${font}`;
+    ctx.fillText(`${fmtInt(c.total_visits)} visitas em ${daysCount} dias`, 60, 162);
+    ctx.fillText('de monitoramento ao vivo', 60, 198);
+    ctx.fillStyle = '#d7f3e3';
+    ctx.font = `600 14px ${font}`;
+    ctx.fillText('Cloudflare D1 + Web Analytics · 5 estações oficiais na Amazônia', 60, 224);
+
+    // URL chip
+    drawRoundedRect(ctx, 796, 80, 248, 42, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.fillStyle = '#0a4227';
+    ctx.font = `800 14px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('airqualitystmufopa.pages.dev', 920, 106);
+    ctx.textAlign = 'left';
+
+    // KPI Cards
+    const daily = (c.daily || []).slice(-25);
+    const avgDay = Math.round((c.total_visits || 0) / daysCount);
+    const peak = daily.reduce((b, x) => x.visits > b.visits ? x : b, { day: '', visits: 0 });
+    const cTot = Math.max(1, Object.values(c.countries || {}).reduce((s, v) => s + v, 0));
+    const kpis = [
+      { lbl: `TOTAL DE VISITAS (${fmtDayBr(c.first_day)}–${fmtDayBr(c.last_day)})`, val: fmtInt(c.total_visits), sub: `${fmtPct(c.countries?.BR || 0, cTot)} no Brasil · acesso público gratuito`, accent: true },
+      { lbl: 'RITMO DIÁRIO', val: `~${fmtInt(avgDay)}/dia`, sub: `Pico de ${fmtInt(peak.visits)} visitas em ${fmtDayBr(peak.day)}`, accent: false },
+      { lbl: `HOJE (${fmtDayBr(currentData.today?.day || '')})`, val: fmtInt(currentData.today?.visits || 0), sub: `${fmtInt(currentData.totals?.downloads || 0)} downloads totais no D1`, accent: false }
+    ];
+    const kW = [386, 300, 290];
+    let kx = 36;
+    kpis.forEach((k, idx) => {
+      drawRoundedRect(ctx, kx, 266, kW[idx], 130, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#d9e2dc';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (k.accent) {
+        drawRoundedRect(ctx, kx, 266, 6, 130, 3);
+        ctx.fillStyle = '#127342';
+        ctx.fill();
+      }
+      ctx.fillStyle = '#4b6358';
+      ctx.font = `800 12px ${font}`;
+      ctx.fillText(k.lbl, kx + 22, 294);
+      ctx.fillStyle = k.accent ? '#0f6b3d' : '#0a4227';
+      ctx.font = `800 44px ${font}`;
+      ctx.fillText(k.val, kx + 22, 348);
+      ctx.fillStyle = '#475569';
+      ctx.font = `600 13px ${font}`;
+      ctx.fillText(k.sub, kx + 22, 378);
+      kx += kW[idx] + 16;
+    });
+
+    // Gráfico diário card
+    drawRoundedRect(ctx, 36, 414, 1008, 336, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#d9e2dc';
+    ctx.stroke();
+
+    drawRoundedRect(ctx, 36, 414, 1008, 42, 16);
+    ctx.fillStyle = '#127342';
+    ctx.fill();
+    ctx.fillRect(36, 440, 1008, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 15px ${font}`;
+    ctx.fillText(`EVOLUÇÃO DIÁRIA DE VISITAS — ${fmtDayBr(c.first_day)} A ${fmtFullBr(c.last_day)}`, 58, 441);
+    ctx.fillStyle = '#d1fae5';
+    ctx.font = `600 12px ${font}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('Fonte: Cloudflare D1 + Web Analytics (*hoje parcial)', 1022, 440);
+    ctx.textAlign = 'left';
+
+    const maxV = Math.max(...daily.map(x => x.visits), 100);
+    const yMax = Math.ceil(maxV / 250) * 250;
+    const gx0 = 92, gx1 = 1018, gy0 = 486, gy1 = 696;
+    const gW = gx1 - gx0, gH = gy1 - gy0;
+
+    for (let s = 0; s <= 4; s++) {
+      const yv = Math.round((yMax / 4) * s);
+      const yy = gy1 - gH * (yv / yMax);
+      ctx.strokeStyle = s === 0 ? '#cbd5e1' : '#e2e8f0';
+      ctx.setLineDash(s === 0 ? [] : [4, 4]);
+      ctx.beginPath(); ctx.moveTo(gx0, yy); ctx.lineTo(gx1, yy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#64748b';
+      ctx.font = `600 11.5px ${font}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(fmtInt(yv), gx0 - 10, yy + 4);
+    }
+    ctx.textAlign = 'left';
+
+    const yAvg = gy1 - gH * (avgDay / yMax);
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(gx0, yAvg); ctx.lineTo(gx1, yAvg); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const slot = gW / Math.max(1, daily.length);
+    const bW = Math.min(34, slot * 0.64);
+    daily.forEach((item, i) => {
+      const cx = gx0 + slot * (i + 0.5);
+      const bh = Math.max(3, gH * (item.visits / yMax));
+      const by = gy1 - bh;
+      const isPeak = item.visits === peak.visits && peak.visits > 0;
+      const isToday = item.day === (currentData.today?.day || '');
+      ctx.fillStyle = isPeak ? '#0b5d36' : (isToday ? '#94a3b8' : (item.visits >= yMax * 0.65 ? '#198754' : '#4da67b'));
+      drawRoundedRect(ctx, cx - bW / 2, by, bW, bh, 4);
+      ctx.fill();
+
+      ctx.fillStyle = isPeak ? '#0b5d36' : '#334155';
+      ctx.font = `${isPeak ? 800 : 700} 11px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(item.visits), cx, by - 6);
+      ctx.fillStyle = '#475569';
+      ctx.font = `700 11px ${font}`;
+      ctx.fillText((item.day.slice(8, 10) || item.day) + (isToday ? '*' : ''), cx, gy1 + 18);
+    });
+    ctx.textAlign = 'left';
+
+    // Cards inferiores: Origem + Dispositivos
+    const drawBottomCard = (x, w, title, sub) => {
+      drawRoundedRect(ctx, x, 768, w, 472, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#d9e2dc';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      drawRoundedRect(ctx, x, 768, w, 42, 16);
+      ctx.fillStyle = '#127342';
+      ctx.fill();
+      ctx.fillRect(x, 794, w, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 15px ${font}`;
+      ctx.fillText(title, x + 22, 795);
+      ctx.fillStyle = '#d1fae5';
+      ctx.font = `600 12.5px ${font}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(sub, x + w - 22, 795);
+      ctx.textAlign = 'left';
+    };
+
+    drawBottomCard(36, 514, 'DE ONDE VÊM OS ACESSOS', `${fmtDayBr(c.first_day)}–${fmtDayBr(c.last_day)}`);
+    const srcCols = { direto: '#127342', 'ufopa.edu.br': '#0284c7', 'google.com': '#d97706', 'instagram.com': '#9333ea', 'g1.globo.com': '#dc2626' };
+    const srcLbls = { direto: 'Acesso Direto (WhatsApp / PWA)', 'ufopa.edu.br': 'Site da UFOPA (ufopa.edu.br)', 'google.com': 'Busca no Google (google.com)', 'instagram.com': 'Instagram (instagram.com)', 'g1.globo.com': 'Portal G1 Globo (g1.globo.com)' };
+    const sEntries = Object.entries(c.sources || {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const sTot = Math.max(1, Object.values(c.sources || {}).reduce((s, v) => s + v, 0));
+    let sy = 842;
+    sEntries.forEach(([k, v]) => {
+      const pct = (v / sTot) * 100;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 14px ${font}`;
+      ctx.fillText(srcLbls[k] || k, 58, sy);
+      ctx.textAlign = 'right';
+      ctx.font = `800 14px ${font}`;
+      ctx.fillText(`${fmtInt(v)} (${pct.toFixed(1).replace('.', ',')}%)`, 528, sy);
+      ctx.textAlign = 'left';
+      drawRoundedRect(ctx, 58, sy + 10, 470, 10, 5);
+      ctx.fillStyle = '#e8efeb';
+      ctx.fill();
+      drawRoundedRect(ctx, 58, sy + 10, Math.max(10, 470 * (pct / 100)), 10, 5);
+      ctx.fillStyle = srcCols[k] || '#64748b';
+      ctx.fill();
+      sy += 62;
+    });
+
+    drawBottomCard(568, 476, 'COMO AS PESSOAS ACESSAM', 'Dispositivos');
+    const devMob = c.devices?.mobile || 0, devDesk = c.devices?.desktop || 0, devTab = c.devices?.tablet || 0;
+    const dTot = Math.max(1, devMob + devDesk + devTab);
+    const os = c.os || {};
+    const rows = [
+      { lbl: 'Celular (Mobile)', sub: `Android ${fmtInt(os.Android)} · iOS ${fmtInt(os.iOS)}`, val: devMob, col: '#127342', bg: '#edf7f1' },
+      { lbl: 'Computador (Desktop)', sub: `Windows ${fmtInt(os.Windows)} · MacOS ${fmtInt(os.MacOS)} · Linux ${fmtInt(os.Linux)}`, val: devDesk, col: '#0284c7', bg: '#f8faf9' },
+      { lbl: 'Tablet', sub: 'Acesso em telas médias', val: devTab, col: '#d97706', bg: '#f8faf9' }
+    ];
+    let dy = 838;
+    rows.forEach(r => {
+      drawRoundedRect(ctx, 590, dy, 432, 86, 12);
+      ctx.fillStyle = r.bg;
+      ctx.fill();
+      ctx.strokeStyle = '#d9e2dc';
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 15px ${font}`;
+      ctx.fillText(r.lbl, 608, dy + 34);
+      ctx.fillStyle = '#475569';
+      ctx.font = `600 12.5px ${font}`;
+      ctx.fillText(r.sub, 608, dy + 58);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = r.col;
+      ctx.font = `800 22px ${font}`;
+      ctx.fillText(fmtPct(r.val, dTot), 1004, dy + 38);
+      ctx.fillStyle = '#475569';
+      ctx.font = `700 12.5px ${font}`;
+      ctx.fillText(`${fmtInt(r.val)} visitas`, 1004, dy + 60);
+      ctx.textAlign = 'left';
+      dy += 102;
+    });
+
+    // Países no card direito
+    ctx.fillStyle = '#4b6358';
+    ctx.font = `800 12.5px ${font}`;
+    ctx.fillText('PAÍSES', 590, 1185);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = `700 14px ${font}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`Brasil ${fmtInt(c.countries?.BR || 0)} (${fmtPct(c.countries?.BR || 0, cTot)}) · EUA ${fmtInt(c.countries?.US || 0)} · Irlanda ${fmtInt(c.countries?.IE || 0)}`, 1022, 1185);
+    ctx.textAlign = 'left';
+
+    // Footer
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 1264, 1080, 86);
+    ctx.strokeStyle = '#d4dfd8';
+    ctx.beginPath(); ctx.moveTo(0, 1264); ctx.lineTo(1080, 1264); ctx.stroke();
+    ctx.fillStyle = '#0a4227';
+    ctx.font = `800 15px ${font}`;
+    ctx.fillText('GP.CAA · UFOPA — Rede FioAres Brasil (Fiocruz / MMA)', 36, 1300);
+    ctx.fillStyle = '#475569';
+    ctx.font = `600 12.5px ${font}`;
+    ctx.fillText(`Plataforma pública de monitoramento 24h · Gerado ao vivo em ${new Date().toLocaleDateString('pt-BR')}`, 36, 1322);
+
+    const link = document.createElement('a');
+    link.download = `relatorio_acessos_fioares_${c.last_day || new Date().toISOString().slice(0, 10)}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    if (typeof showFioToast === 'function') showFioToast('Infográfico PNG (1080×1350) baixado!');
+  }
+
+  // Exposição controlada apenas para os handlers internos do modal
+  window.__closeAdminMetrics = closeModal;
+  window.__reloadAdminMetrics = () => { if (currentKey) fetchAndRender(currentKey); };
+  window.__logoutAdminMetrics = () => { saveStoredKey(''); currentKey = ''; currentData = null; showLockScreen(''); };
+  window.__setAdminTab = (tab) => { activeTab = tab; renderDashboard(); };
+  window.__exportAdminMetricsPng = exportAdminPng;
+  window.__submitAdminKey = (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('admKeyInput');
+    const rem = document.getElementById('admRememberKey');
+    const val = (inp?.value || '').trim();
+    if (!val) return;
+    if (rem?.checked) saveStoredKey(val);
+    else saveStoredKey('');
+    fetchAndRender(val);
+  };
+
+  // Atalhos secretos: Alt + Shift + A (principal — livre no Chrome/Edge/Firefox), Ctrl + Alt + A ou Ctrl + Shift + A
+  document.addEventListener('keydown', (e) => {
+    const isKeyA = e.code === 'KeyA' || String(e.key || '').toLowerCase() === 'a';
+    const isAltShiftA = e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && isKeyA;
+    const isCtrlAltA = (e.ctrlKey || e.metaKey) && e.altKey && !e.shiftKey && isKeyA;
+    const isCtrlShiftA = (e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && isKeyA;
+    if (isAltShiftA || isCtrlAltA || isCtrlShiftA) {
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      const modalOpen = document.getElementById('adminMetricsModal')?.classList.contains('open');
+      if (!modalOpen && (tag === 'input' || tag === 'textarea' || tag === 'select')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleModal();
+      return;
+    }
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('adminMetricsModal');
+      if (modal && modal.classList.contains('open')) {
+        e.preventDefault();
+        closeModal();
+      }
+    }
+  }, true);
+
+  // Gatilho invisível (funciona no PC e celular): 5 cliques/toques rápidos no título do topo
+  let tapCount = 0;
+  let tapTimer = null;
+  const bindSecretTap = () => {
+    const heroTitle = document.querySelector('.hero h1');
+    if (!heroTitle || heroTitle.__admTapBound) return;
+    heroTitle.__admTapBound = true;
+    heroTitle.addEventListener('click', () => {
+      tapCount += 1;
+      clearTimeout(tapTimer);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        openModal();
+      } else {
+        tapTimer = setTimeout(() => { tapCount = 0; }, 1600);
+      }
+    });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindSecretTap);
+  } else {
+    bindSecretTap();
+  }
+})();
+</script>
 
 </body>
 </html>
