@@ -2737,8 +2737,8 @@
       <div class="controls-group">
         <label for="monthSelector" id="monthLabel">🗓️ Período:</label>
         <select id="monthSelector" class="date-input" autocomplete="off" onchange="onSelectMonth(this.value)">
-          <option value="TODAY" selected>📍 Hoje (Dia Atual)</option>
-          <option value="2026-12">Dezembro / 2026</option>
+          <option value="TODAY">📍 Hoje (Dia Atual)</option>
+          <option value="2026-12" selected>Dezembro / 2026</option>
           <option value="2026-11">Novembro / 2026</option>
           <option value="2026-10">Outubro / 2026</option>
           <option value="2026-09">Setembro / 2026</option>
@@ -4697,63 +4697,190 @@ function updateDashboardForCurrentStation() {
   const peakTempRow = [...data].sort((a, b) => Number(b.t) - Number(a.t))[0];
   const minUmidRow = [...data].filter(r => Number(r.u) > 0).sort((a, b) => Number(a.u) - Number(b.u))[0] || peakTempRow;
 
+  // 3. FOCO NO DIA ATUAL NOS 4 CARDS DO TOPO (sempre que o período selecionado incluir hoje — ex.: abertura no mês atual)
+  const dtIniVal = document.getElementById('dtInicio')?.value || '';
+  const dtFimVal = document.getElementById('dtFim')?.value || '';
+  const { todayStr } = getBrazilMonthRange();
+  const rangeIncludesToday = (!dtIniVal || dtIniVal <= todayStr) && (!dtFimVal || dtFimVal >= todayStr);
+  const todayRowsInRange = rangeIncludesToday ? data.filter(r => r.iso === todayStr) : [];
+  const latestDayObj = dailyStats.days.length ? dailyStats.days[dailyStats.days.length - 1] : null;
+  const focusRows = rangeIncludesToday
+    ? (todayRowsInRange.length ? todayRowsInRange : (latestDayObj ? latestDayObj.rows : []))
+    : [];
+  const useTodayKpis = rangeIncludesToday && focusRows.length > 0;
+  const isExactToday = useTodayKpis && focusRows[0].iso === todayStr;
+  const focusDateLabel = useTodayKpis ? (focusRows[0].d || todayStr.slice(8, 10) + '/' + todayStr.slice(5, 7)) : '';
+  const dayTag = isEn
+    ? (isExactToday ? `Today (${focusDateLabel})` : `Day ${focusDateLabel}`)
+    : (isExactToday ? `Hoje (${focusDateLabel})` : `Dia ${focusDateLabel}`);
+
+  const kpiLabelIqEl = document.getElementById('kpiLabelIq');
+  const kpiLabelMpEl = document.getElementById('kpiLabelMp');
+  const kpiLabelPeakEl = document.getElementById('kpiLabelPeak');
+  const kpiLabelWeatherEl = document.getElementById('kpiLabelWeather');
+
   const conamaClass = getConama506Class(currentIq24);
-  const kpiCardIq = document.getElementById('kpiCardIq');
-  kpiCardIq.className = `card kpi-card ${conamaClass.kpiCls}`;
-  if (currentIq24 != null) {
-    const avgPtsText = t.kpiUnitAvgPts.replace('{0}', Math.round(currentIq24));
-    document.getElementById('kpiIqValue').innerHTML = `${conamaClass.status} <span class="kpi-unit">${avgPtsText}</span>`;
-    document.getElementById('kpiIqExplain').innerHTML = t.kpiIqExplain
-      .replace('{0}', st.city)
-      .replace('{1}', minDailyIq)
-      .replace('{2}', maxDailyIq)
-      .replace('{3}', fmtNum(rolling24.latest24h, 1))
-      .replace('{4}', rolling24.latestCount);
-  } else {
-    document.getElementById('kpiIqValue').innerHTML = `${conamaClass.status} <span class="kpi-unit">(${rolling24.latestCount}h/24h)</span>`;
-    document.getElementById('kpiIqExplain').innerHTML = t.kpiIqExplainInsuf
-      .replace('{0}', st.city)
-      .replace('{4}', rolling24.latestCount);
-  }
 
-  // KPI 2: Média do período + comparação OMS (15 µg/m³) sobre dias representativos (≥16h) ou média móvel 24h no dia em andamento
-  document.getElementById('kpiMpAvg').innerHTML = `${fmtNum(avgMpPeriod, 1)} <span class="kpi-unit">µg/m³</span>`;
-  if (dailyStats.representativeDays > 0) {
-    const pctOver15 = Math.round((dailyStats.daysAboveWho15 / dailyStats.representativeDays) * 100);
-    const partialNote = dailyStats.partialDays > 0
+  if (useTodayKpis) {
+    const focusAvgMp = focusRows.reduce((s, r) => s + Number(r.mp), 0) / focusRows.length;
+    const focusPeakMpRow = [...focusRows].sort((a, b) => Number(b.mp) - Number(a.mp))[0];
+    const focusPeakTempRow = [...focusRows].sort((a, b) => Number(b.t) - Number(a.t))[0];
+    const focusMinUmidRow = [...focusRows].filter(r => Number(r.u) > 0).sort((a, b) => Number(a.u) - Number(b.u))[0] || focusPeakTempRow;
+    const lastFocusRow = focusRows[focusRows.length - 1];
+    const isMultiDay = dailyStats.days.length > 1;
+
+    if (kpiLabelIqEl) {
+      kpiLabelIqEl.innerHTML = isEn
+        ? `🟢 Current IQAr (24h) · ${dayTag}`
+        : `🟢 IQAr Atual (24h) · ${dayTag}`;
+    }
+    if (kpiLabelMpEl) {
+      kpiLabelMpEl.innerHTML = isEn
+        ? `💨 Average PM<sub>2.5</sub> · ${dayTag}`
+        : `💨 Média de MP<sub>2,5</sub> · ${dayTag}`;
+    }
+    if (kpiLabelPeakEl) {
+      kpiLabelPeakEl.innerHTML = isEn
+        ? `📈 Hourly Peak PM<sub>2.5</sub> · ${dayTag}`
+        : `📈 Máxima Horária de MP<sub>2,5</sub> · ${dayTag}`;
+    }
+    if (kpiLabelWeatherEl) {
+      kpiLabelWeatherEl.innerHTML = isEn
+        ? `🌡️ Temperature &amp; Humidity · ${dayTag}`
+        : `🌡️ Temperatura e Umidade · ${dayTag}`;
+    }
+
+    // KPI 1: IQAr atual (média móvel 24h) com destaque do dia atual
+    const kpiCardIq = document.getElementById('kpiCardIq');
+    kpiCardIq.className = `card kpi-card ${conamaClass.kpiCls}`;
+    if (currentIq24 != null) {
+      const avgPtsText = t.kpiUnitAvgPts.replace('{0}', Math.round(currentIq24));
+      document.getElementById('kpiIqValue').innerHTML = `${conamaClass.status} <span class="kpi-unit">${avgPtsText}</span>`;
+      const periodIqNote = isMultiDay
+        ? (isEn
+            ? ` Period daily IQAr (≥16h): <strong>${minDailyIq} to ${maxDailyIq}</strong> (N1 Good: 0–15 µg/m³).`
+            : ` No período: IQAr diário (≥16h) variou de <strong>${minDailyIq} a ${maxDailyIq}</strong> (N1 Boa: 0–15 µg/m³).`)
+        : (isEn ? ' (N1 Good: 0–15 µg/m³ · MMA Guide 2026).' : ' (N1 Boa: 0–15 µg/m³ · Guia MMA 2026).');
+      document.getElementById('kpiIqExplain').innerHTML = isEn
+        ? `<strong>${dayTag} (through ${lastFocusRow.h}):</strong> 24h rolling mean of <strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> (${rolling24.latestCount}h/24h valid).${periodIqNote}`
+        : `<strong>${dayTag} (até ${lastFocusRow.h}):</strong> Média móvel 24h de <strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> (${rolling24.latestCount}h/24h válidas).${periodIqNote}`;
+    } else {
+      document.getElementById('kpiIqValue').innerHTML = `${conamaClass.status} <span class="kpi-unit">(${rolling24.latestCount}h/24h)</span>`;
+      document.getElementById('kpiIqExplain').innerHTML = t.kpiIqExplainInsuf
+        .replace('{0}', st.city)
+        .replace('{4}', rolling24.latestCount);
+    }
+
+    // KPI 2: Média de MP2,5 de HOJE + diretriz diária OMS (24h) + resumo do período
+    document.getElementById('kpiMpAvg').innerHTML = `${fmtNum(focusAvgMp, 1)} <span class="kpi-unit">µg/m³</span>`;
+    let todayWhoHtml = '';
+    if (focusRows.length >= 16) {
+      const over15 = focusAvgMp > 15.0;
+      todayWhoHtml = isEn
+        ? `<strong>${dayTag} (${focusRows.length}h valid):</strong> Daily average <strong>${over15 ? 'above' : 'within'} WHO guideline</strong> (15 µg/m³ in 24h).`
+        : `<strong>${dayTag} (${focusRows.length}h válidas):</strong> Média diária <strong>${over15 ? 'acima' : 'dentro'} da diretriz OMS</strong> (15 µg/m³ em 24h).`;
+    } else if (rolling24.latestRepresentative) {
+      const over15 = rolling24.latest24h > 15.0;
+      todayWhoHtml = isEn
+        ? `<strong>${dayTag} (${focusRows.length}h through ${lastFocusRow.h}):</strong> 24h rolling mean (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong>) is <strong>${over15 ? 'above' : 'within'} WHO guideline</strong> (15 µg/m³).`
+        : `<strong>${dayTag} (${focusRows.length}h até ${lastFocusRow.h}):</strong> Média móvel 24h (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong>) <strong>${over15 ? 'acima' : 'dentro'} da diretriz OMS</strong> (15 µg/m³).`;
+    } else {
+      todayWhoHtml = isEn
+        ? `<strong>${dayTag} (${focusRows.length}h through ${lastFocusRow.h}):</strong> Awaiting 24h representativeness (≥16h) for WHO daily comparison.`
+        : `<strong>${dayTag} (${focusRows.length}h até ${lastFocusRow.h}):</strong> Aguardando representatividade de 24h (≥16h) para comparação com a diretriz OMS.`;
+    }
+    const periodMpNote = isMultiDay
       ? (isEn
-          ? ` (${dailyStats.partialDays} ongoing day(s) evaluated via 24h rolling mean).`
-          : ` (${dailyStats.partialDays} dia(s) em andamento avaliado(s) pela média móvel 24h).`)
+          ? ` Period avg: <strong>${fmtNum(avgMpPeriod, 1)} µg/m³</strong> (${dailyStats.daysAboveWho15}/${dailyStats.representativeDays} days &gt; 15 µg/m³).`
+          : ` No período: média de <strong>${fmtNum(avgMpPeriod, 1)} µg/m³</strong> (${dailyStats.daysAboveWho15}/${dailyStats.representativeDays} dias &gt; 15 µg/m³).`)
       : '';
-    document.getElementById('kpiMpExplain').innerHTML = t.kpiMpExplain
-      .replace('{0}', dailyStats.representativeDays)
-      .replace('{1}', st.city)
-      .replace('{2}', dailyStats.daysAboveWho15)
-      .replace('{3}', pctOver15)
-      .replace('{4}', partialNote);
-  } else if (rolling24.latestRepresentative) {
-    const rollExceeds = rolling24.latest24h > 15.0;
-    document.getElementById('kpiMpExplain').innerHTML = isEn
-      ? `<strong>WHO daily guideline (15 µg/m³ in 24h):</strong> Ongoing day in ${st.city} evaluated via 24h rolling mean (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> · ${rolling24.latestCount}h/24h): <strong>${rollExceeds ? 'above guideline' : 'within guideline'}</strong>.`
-      : `<strong>Diretriz diária OMS (15 µg/m³ em 24h):</strong> Dia em andamento em ${st.city} avaliado pela média móvel 24h (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> · ${rolling24.latestCount}h/24h): <strong>${rollExceeds ? 'acima da diretriz' : 'dentro da diretriz'}</strong>.`;
+    document.getElementById('kpiMpExplain').innerHTML = todayWhoHtml + periodMpNote;
+
+    // KPI 3: Máxima horária de HOJE
+    document.getElementById('kpiMpMax').innerHTML = `${fmtNum(focusPeakMpRow.mp, 1)} <span class="kpi-unit">µg/m³</span>`;
+    const periodPeakNote = (isMultiDay && (peakMpRow.d !== focusPeakMpRow.d || peakMpRow.h !== focusPeakMpRow.h))
+      ? (isEn
+          ? ` Period peak: <strong>${fmtNum(peakMpRow.mp, 1)} µg/m³</strong> (${peakMpRow.d} at ${peakMpRow.h}).`
+          : ` Máx. no período: <strong>${fmtNum(peakMpRow.mp, 1)} µg/m³</strong> (${peakMpRow.d} às ${peakMpRow.h}).`)
+      : '';
+    document.getElementById('kpiPeakExplain').innerHTML = isEn
+      ? `<strong>Single hourly reading:</strong> ${dayTag} at <strong>${focusPeakMpRow.h}</strong> in ${st.city}. Does not directly represent an IQAr category or critical episode.${periodPeakNote}`
+      : `<strong>Registro horário pontual:</strong> ${dayTag} às <strong>${focusPeakMpRow.h}</strong> em ${st.city}. Não equivale diretamente a categoria do IQAr nem a episódio crítico.${periodPeakNote}`;
+
+    // KPI 4: Temperatura máxima e umidade mínima de HOJE + leitura mais recente
+    const humUnitToday = t.kpiUnitUmid.replace('{0}', Math.round(focusMinUmidRow.u));
+    document.getElementById('kpiWeatherMax').innerHTML = `${fmtNum(focusPeakTempRow.t, 1)}°C <span class="kpi-unit">${humUnitToday}</span>`;
+    const latestWeatherPart = (lastFocusRow && lastFocusRow.t != null && Number(lastFocusRow.u) > 0)
+      ? (isEn
+          ? ` Latest (${lastFocusRow.h}): <strong>${fmtNum(lastFocusRow.t, 1)}°C</strong> · <strong>${Math.round(lastFocusRow.u)}%</strong> hum.`
+          : ` Última leitura (${lastFocusRow.h}): <strong>${fmtNum(lastFocusRow.t, 1)}°C</strong> · <strong>${Math.round(lastFocusRow.u)}%</strong> umid.`)
+      : '';
+    document.getElementById('kpiWeatherExplain').innerHTML = isEn
+      ? `<strong>${dayTag}:</strong> Peak of <strong>${fmtNum(focusPeakTempRow.t, 1)}°C at ${focusPeakTempRow.h}</strong> and min humidity of <strong>${fmtNum(focusMinUmidRow.u, 1)}%</strong>.${latestWeatherPart}`
+      : `<strong>${dayTag}:</strong> Máxima de <strong>${fmtNum(focusPeakTempRow.t, 1)}°C às ${focusPeakTempRow.h}</strong> e umidade mínima de <strong>${fmtNum(focusMinUmidRow.u, 1)}%</strong>.${latestWeatherPart}`;
   } else {
-    document.getElementById('kpiMpExplain').innerHTML = t.kpiMpExplainNoDays.replace('{1}', st.city);
+    if (kpiLabelIqEl) kpiLabelIqEl.innerHTML = t.kpiLabelIq;
+    if (kpiLabelMpEl) kpiLabelMpEl.innerHTML = t.kpiLabelMp;
+    if (kpiLabelPeakEl) kpiLabelPeakEl.innerHTML = t.kpiLabelPeak;
+    if (kpiLabelWeatherEl) kpiLabelWeatherEl.innerHTML = t.kpiLabelWeather;
+
+    const kpiCardIq = document.getElementById('kpiCardIq');
+    kpiCardIq.className = `card kpi-card ${conamaClass.kpiCls}`;
+    if (currentIq24 != null) {
+      const avgPtsText = t.kpiUnitAvgPts.replace('{0}', Math.round(currentIq24));
+      document.getElementById('kpiIqValue').innerHTML = `${conamaClass.status} <span class="kpi-unit">${avgPtsText}</span>`;
+      document.getElementById('kpiIqExplain').innerHTML = t.kpiIqExplain
+        .replace('{0}', st.city)
+        .replace('{1}', minDailyIq)
+        .replace('{2}', maxDailyIq)
+        .replace('{3}', fmtNum(rolling24.latest24h, 1))
+        .replace('{4}', rolling24.latestCount);
+    } else {
+      document.getElementById('kpiIqValue').innerHTML = `${conamaClass.status} <span class="kpi-unit">(${rolling24.latestCount}h/24h)</span>`;
+      document.getElementById('kpiIqExplain').innerHTML = t.kpiIqExplainInsuf
+        .replace('{0}', st.city)
+        .replace('{4}', rolling24.latestCount);
+    }
+
+    // KPI 2: Média do período + comparação OMS (15 µg/m³) sobre dias representativos (≥16h)
+    document.getElementById('kpiMpAvg').innerHTML = `${fmtNum(avgMpPeriod, 1)} <span class="kpi-unit">µg/m³</span>`;
+    if (dailyStats.representativeDays > 0) {
+      const pctOver15 = Math.round((dailyStats.daysAboveWho15 / dailyStats.representativeDays) * 100);
+      const partialNote = dailyStats.partialDays > 0
+        ? (isEn
+            ? ` (${dailyStats.partialDays} ongoing day(s) evaluated via 24h rolling mean).`
+            : ` (${dailyStats.partialDays} dia(s) em andamento avaliado(s) pela média móvel 24h).`)
+        : '';
+      document.getElementById('kpiMpExplain').innerHTML = t.kpiMpExplain
+        .replace('{0}', dailyStats.representativeDays)
+        .replace('{1}', st.city)
+        .replace('{2}', dailyStats.daysAboveWho15)
+        .replace('{3}', pctOver15)
+        .replace('{4}', partialNote);
+    } else if (rolling24.latestRepresentative) {
+      const rollExceeds = rolling24.latest24h > 15.0;
+      document.getElementById('kpiMpExplain').innerHTML = isEn
+        ? `<strong>WHO daily guideline (15 µg/m³ in 24h):</strong> Ongoing day in ${st.city} evaluated via 24h rolling mean (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> · ${rolling24.latestCount}h/24h): <strong>${rollExceeds ? 'above guideline' : 'within guideline'}</strong>.`
+        : `<strong>Diretriz diária OMS (15 µg/m³ em 24h):</strong> Dia em andamento em ${st.city} avaliado pela média móvel 24h (<strong>${fmtNum(rolling24.latest24h, 1)} µg/m³</strong> · ${rolling24.latestCount}h/24h): <strong>${rollExceeds ? 'acima da diretriz' : 'dentro da diretriz'}</strong>.`;
+    } else {
+      document.getElementById('kpiMpExplain').innerHTML = t.kpiMpExplainNoDays.replace('{1}', st.city);
+    }
+
+    // KPI 3: Máxima horária (pontual — explicitamente diferenciada de IQAr e episódio crítico)
+    document.getElementById('kpiMpMax').innerHTML = `${fmtNum(peakMpRow.mp, 1)} <span class="kpi-unit">µg/m³</span>`;
+    document.getElementById('kpiPeakExplain').innerHTML = t.kpiPeakExplain
+      .replace('{0}', peakMpRow.d)
+      .replace('{1}', peakMpRow.h)
+      .replace('{2}', st.city);
+
+    // KPI 4: Clima
+    const humUnit = t.kpiUnitUmid.replace('{0}', Math.round(minUmidRow.u));
+    document.getElementById('kpiWeatherMax').innerHTML = `${fmtNum(peakTempRow.t, 1)}°C <span class="kpi-unit">${humUnit}</span>`;
+    document.getElementById('kpiWeatherExplain').innerHTML = t.kpiWeatherExplain
+      .replace('{0}', peakTempRow.d)
+      .replace('{1}', peakTempRow.h)
+      .replace('{2}', fmtNum(minUmidRow.u, 1));
   }
-
-  // KPI 3: Máxima horária (pontual — explicitamente diferenciada de IQAr e episódio crítico)
-  document.getElementById('kpiMpMax').innerHTML = `${fmtNum(peakMpRow.mp, 1)} <span class="kpi-unit">µg/m³</span>`;
-  document.getElementById('kpiPeakExplain').innerHTML = t.kpiPeakExplain
-    .replace('{0}', peakMpRow.d)
-    .replace('{1}', peakMpRow.h)
-    .replace('{2}', st.city);
-
-  // KPI 4: Clima
-  const humUnit = t.kpiUnitUmid.replace('{0}', Math.round(minUmidRow.u));
-  document.getElementById('kpiWeatherMax').innerHTML = `${fmtNum(peakTempRow.t, 1)}°C <span class="kpi-unit">${humUnit}</span>`;
-  document.getElementById('kpiWeatherExplain').innerHTML = t.kpiWeatherExplain
-    .replace('{0}', peakTempRow.d)
-    .replace('{1}', peakTempRow.h)
-    .replace('{2}', fmtNum(minUmidRow.u, 1));
 
   // Perfil horário médio (estatística histórica do período selecionado)
   const diurnalAvg = hours24.map(h => {
@@ -4879,14 +5006,13 @@ function updateDashboardForCurrentStation() {
       : `📍 ${st.city}: IQAr 24h indisponível (<16h válidas)`;
   }
 
-  // Cartões Diários (ordem mais recente primeiro; média fechada ≥16h ou média móvel 24h no dia em andamento — Guia MMA 2026)
+  // Cartões Diários (ordem crescente de datas; média fechada ≥16h ou média móvel 24h no dia em andamento — Guia MMA 2026)
   const dayContainer = document.getElementById('dayCardsContainer');
   const filterBar = document.getElementById('filterBar');
   dayContainer.innerHTML = '';
   filterBar.innerHTML = `<button class="btn-filter active" data-day="ALL" onclick="selectDay('ALL')">${t.filterAll.replace('{0}', data.length)}</button>`;
 
-  const daysNewestFirst = [...dailyStats.days].reverse();
-  daysNewestFirst.forEach(dayObj => {
+  dailyStats.days.forEach(dayObj => {
     const d = dayObj.d;
     const rows = dayObj.rows;
     const lastRow = rows[rows.length - 1];
@@ -4993,8 +5119,8 @@ function updateDashboardForCurrentStation() {
   });
   renderHourlyChart('ALL');
 
-  // Quadro Geral de Concentrações Horárias (mais recente no topo; escala visual descritiva horária)
-  const uniqueDays = daysNewestFirst.map(x => x.d);
+  // Quadro Geral de Concentrações Horárias (ordem crescente de datas; escala visual descritiva horária — SEM classificar hora isolada no IQAr)
+  const uniqueDays = dailyStats.days.map(x => x.d);
   const hmTable = document.getElementById('heatmapTable');
   let thead = `<thead><tr><th>${t.heatmapDayCol}</th>`;
   hours24.forEach(h => { thead += `<th>${h.slice(0,2)}h</th>`; });
@@ -5464,8 +5590,11 @@ function ensureDynamicMonthsInSelector() {
     : `Todo o Histórico (Jun/2026–${endLbl})`;
   sel.appendChild(allOpt);
 
+  const currentMonthYm = firstDay.slice(0, 7);
   if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
     sel.value = prevVal;
+  } else if ([...sel.options].some(o => o.value === currentMonthYm)) {
+    sel.value = currentMonthYm;
   } else {
     sel.value = 'TODAY';
   }
@@ -5498,29 +5627,38 @@ function onSelectMonth(ym) {
   syncCurrentStation(false);
 }
 
-function fallbackToLatestCachedDay() {
-  let latestIso = '';
+function fallbackToLatestCachedMonth() {
+  let latestYm = '';
   Object.values(EMBEDDED_CACHE).forEach(arr => {
     if (arr && arr.length > 0) {
       const last = arr[arr.length - 1];
-      if (last.iso && last.iso > latestIso) latestIso = last.iso;
+      if (last.iso) {
+        const ym = last.iso.slice(0, 7);
+        if (ym > latestYm) latestYm = ym;
+      }
     }
   });
-  if (!latestIso) return false;
-  document.getElementById('dtInicio').value = latestIso;
-  document.getElementById('dtFim').value = latestIso;
-  stationDatasets = filterEmbeddedByDateRange(latestIso, latestIso);
+  if (!latestYm) return false;
+  const [y, m] = latestYm.split('-').map(Number);
+  const lastDay = new Date(y, m, 0).getDate();
+  const d1 = `${latestYm}-01`;
+  const d2 = `${latestYm}-${String(lastDay).padStart(2, '0')}`;
+  const sel = document.getElementById('monthSelector');
+  if (sel && [...sel.options].some(o => o.value === latestYm)) sel.value = latestYm;
+  document.getElementById('dtInicio').value = d1;
+  document.getElementById('dtFim').value = d2;
+  stationDatasets = filterEmbeddedByDateRange(d1, d2);
   updateDashboardForCurrentStation();
   return true;
 }
 
 let __syncReqSeq = 0;
 
-async function syncCurrentStation(forceFetch = false, allowInitialDayFallback = false) {
+async function syncCurrentStation(forceFetch = false, allowInitialMonthFallback = false) {
   const mySeq = ++__syncReqSeq;
   const dtIni = document.getElementById('dtInicio').value;
   const dtFim = document.getElementById('dtFim').value;
-  const { todayStr } = getBrazilMonthRange();
+  const { firstDay, todayStr } = getBrazilMonthRange();
   const includesToday = (dtFim >= todayStr && dtIni <= todayStr);
   const st = STATIONS.find(s => s.id === selectedStationId);
   const statusEl = document.getElementById('syncStatus');
@@ -5573,15 +5711,15 @@ async function syncCurrentStation(forceFetch = false, allowInitialDayFallback = 
     ensureDynamicMonthsInSelector();
     updateDashboardForCurrentStation();
     if (document.getElementById('storyModal')?.classList.contains('open')) {
-      populateStoryDateSelector();
+      populateStoryDateSelector(false);
       renderStoryCanvas();
     }
     const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     statusEl.textContent = `✅ ${st.city} sincronizado às ${nowStr} (${rows.length}h reais no período)`;
-  } else if (allowInitialDayFallback && dtIni === todayStr && dtFim === todayStr) {
-    // Só cai para o dia anterior se a API ao vivo TAMBÉM ainda não publicou nenhuma hora de hoje (ex.: 00h05)
-    if (fallbackToLatestCachedDay()) {
-      statusEl.textContent = `⏳ Aguardando primeiras medições de hoje (${todayStr.slice(8,10)}/${todayStr.slice(5,7)}) na API Fiocruz — exibindo dia mais recente disponível`;
+  } else if (allowInitialMonthFallback && dtIni === firstDay && dtFim === todayStr) {
+    // Só cai para o mês anterior se a API ao vivo TAMBÉM ainda não publicou nenhuma hora do mês novo (ex.: dia 01 às 00h05)
+    if (fallbackToLatestCachedMonth()) {
+      statusEl.textContent = `⏳ Aguardando primeiras medições de ${formatMonthOptionLabel(firstDay.slice(0, 7), currentLang)} na API Fiocruz — exibindo mês mais recente disponível`;
     } else {
       statusEl.textContent = `✅ Base preliminar de ${st.city} carregada (${(stationDatasets[selectedStationId] || []).length}h — sujeito à validação)`;
     }
@@ -5638,11 +5776,11 @@ function checkCalendarRollover(forceResync = false) {
   const { firstDay, todayStr } = getBrazilMonthRange();
   const currentMonthYm = firstDay.slice(0, 7);
   const sel = document.getElementById('monthSelector');
-  const selVal = sel ? sel.value : 'TODAY';
+  const selVal = sel ? sel.value : currentMonthYm;
   const viewingLive = (selVal === 'TODAY' || selVal === lastKnownMonthYm || selVal === currentMonthYm || selVal === 'ALL_2026');
   const rolledOver = (todayStr !== lastKnownTodayStr || currentMonthYm !== lastKnownMonthYm);
 
-  if (rolledOver || (forceResync && selVal === 'TODAY')) {
+  if (rolledOver || (forceResync && (selVal === 'TODAY' || selVal === currentMonthYm))) {
     ensureDynamicMonthsInSelector();
     if (viewingLive) {
       if (selVal === 'TODAY') {
@@ -5656,7 +5794,7 @@ function checkCalendarRollover(forceResync = false) {
         document.getElementById('dtInicio').value = firstDay;
         document.getElementById('dtFim').value = todayStr;
       }
-      syncCurrentStation(true, selVal === 'TODAY');
+      syncCurrentStation(true, selVal === currentMonthYm);
       checkAllStationsLive();
     }
     lastKnownMonthYm = currentMonthYm;
@@ -5685,8 +5823,8 @@ setInterval(() => {
     const didRollover = checkCalendarRollover(false);
     if (!didRollover) {
       const sel = document.getElementById('monthSelector');
-      const selVal = sel ? sel.value : 'TODAY';
       const currentMonthYm = getBrazilMonthRange().firstDay.slice(0, 7);
+      const selVal = sel ? sel.value : currentMonthYm;
       if (selVal === 'TODAY' || selVal === currentMonthYm || selVal === 'ALL_2026') {
         syncCurrentStation(true);
       }
@@ -5895,33 +6033,41 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Inicialização imediata: Sempre abre diretamente no DIA ATUAL (hoje em America/Sao_Paulo);
-// só faz fallback para o dia mais recente se a API ao vivo TAMBÉM ainda não publicou nenhuma hora de hoje.
-(function initCurrentDayRange() {
+// Inicialização imediata: abre no MÊS ATUAL (01 do mês até hoje em America/Sao_Paulo),
+// com os 4 cards do topo destacando os dados de HOJE e as tabelas/cartões em ordem crescente.
+(function initCurrentMonthRange() {
   ensureDynamicMonthsInSelector();
-  const { todayStr } = getBrazilMonthRange();
+  const { firstDay, todayStr } = getBrazilMonthRange();
+  const currentMonthYm = firstDay.slice(0, 7);
   const sel = document.getElementById('monthSelector');
 
-  document.getElementById('dtInicio').value = todayStr;
+  document.getElementById('dtInicio').value = firstDay;
   document.getElementById('dtFim').value = todayStr;
-  if (sel) sel.value = 'TODAY';
+  if (sel && [...sel.options].some(o => o.value === currentMonthYm)) {
+    sel.value = currentMonthYm;
+  }
 
-  const filtered = filterEmbeddedByDateRange(todayStr, todayStr);
-  const hasTodayData = Object.values(filtered).some(arr => arr && arr.length > 0);
-  if (hasTodayData) {
+  const filtered = filterEmbeddedByDateRange(firstDay, todayStr);
+  const hasCurrentMonthData = Object.values(filtered).some(arr => arr && arr.length > 0);
+  if (hasCurrentMonthData) {
     stationDatasets = filtered;
   } else {
-    // Mantém a data de hoje nos inputs para syncCurrentStation(true, true) consultar hoje ao vivo!
-    // Enquanto a requisição ao vivo carrega, exibe o último dia do cache apenas visualmente.
-    let latestIso = '';
+    // Mantém o mês atual nos inputs para syncCurrentStation(true, true) consultar ao vivo;
+    // enquanto carrega, exibe visualmente o mês mais recente disponível no cache.
+    let latestYm = '';
     Object.values(EMBEDDED_CACHE).forEach(arr => {
       if (arr && arr.length > 0) {
         const last = arr[arr.length - 1];
-        if (last.iso && last.iso > latestIso) latestIso = last.iso;
+        if (last.iso) {
+          const ym = last.iso.slice(0, 7);
+          if (ym > latestYm) latestYm = ym;
+        }
       }
     });
-    if (latestIso) {
-      stationDatasets = filterEmbeddedByDateRange(latestIso, latestIso);
+    if (latestYm) {
+      const [y, m] = latestYm.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      stationDatasets = filterEmbeddedByDateRange(`${latestYm}-01`, `${latestYm}-${String(lastDay).padStart(2, '0')}`);
     } else {
       stationDatasets = filtered;
     }
@@ -6064,37 +6210,53 @@ function getMergedStationRows(stationId) {
   return Array.from(byKey.values()).sort((a, b) => (a.iso + ' ' + a.h).localeCompare(b.iso + ' ' + b.h));
 }
 
-function populateStoryDateSelector() {
+function populateStoryDateSelector(preferToday = false) {
   const sel = document.getElementById('storyDateSelect');
   if (!sel) return;
   const allRows = getMergedStationRows(selectedStationId);
   const validDays = Array.from(new Set(allRows.map(r => r.iso))).sort().reverse();
-  const dtIniVal = document.getElementById('dtInicio')?.value || '';
-  const dtFimVal = document.getElementById('dtFim')?.value || '';
+  const { todayStr } = getBrazilMonthRange();
+  const isEn = (typeof currentLang !== 'undefined' && currentLang === 'en');
   const prevStation = sel.dataset.stationId || '';
-  const prevVal = (prevStation === String(selectedStationId)) ? sel.value : '';
+  const prevVal = (!preferToday && prevStation === String(selectedStationId)) ? sel.value : '';
   sel.dataset.stationId = String(selectedStationId);
   sel.innerHTML = '';
   validDays.forEach(iso => {
     const [y, m, d] = iso.split('-');
     const opt = document.createElement('option');
     opt.value = iso;
-    opt.textContent = `${d}/${m}/${y}`;
+    const todaySuffix = (iso === todayStr) ? (isEn ? ' (Today)' : ' (Hoje)') : '';
+    opt.textContent = `${d}/${m}/${y}${todaySuffix}`;
     sel.appendChild(opt);
   });
-  const inSelectedRange = validDays.find(d => (!dtIniVal || d >= dtIniVal) && (!dtFimVal || d <= dtFimVal));
+  // Por padrão ao abrir o Story, seleciona SEMPRE o dia atual (ou o dia mais recente disponível caso hoje ainda não tenha horas)
   if (prevVal && validDays.includes(prevVal)) sel.value = prevVal;
-  else if (validDays.includes(dtFimVal)) sel.value = dtFimVal;
-  else if (inSelectedRange) sel.value = inSelectedRange;
+  else if (validDays.includes(todayStr)) sel.value = todayStr;
   else if (validDays.length > 0) sel.value = validDays[0];
 }
 
 function openStoryModal() {
   const modal = document.getElementById('storyModal');
   if (!modal) return;
-  populateStoryDateSelector();
+  populateStoryDateSelector(true);
   modal.classList.add('open');
   renderStoryCanvas();
+
+  // Garante dados ao vivo de hoje mesmo se o usuário estiver consultando um mês anterior
+  const { todayStr } = getBrazilMonthRange();
+  const dtIniVal = document.getElementById('dtInicio')?.value || '';
+  const dtFimVal = document.getElementById('dtFim')?.value || '';
+  const rangeIncludesToday = (!dtIniVal || dtIniVal <= todayStr) && (!dtFimVal || dtFimVal >= todayStr);
+  if (!rangeIncludesToday) {
+    const stationAtOpen = selectedStationId;
+    const prevDayStr = shiftIsoDate(todayStr, -1);
+    fetchStationDateRange(stationAtOpen, prevDayStr, todayStr).then(() => {
+      if (modal.classList.contains('open') && selectedStationId === stationAtOpen) {
+        populateStoryDateSelector(true);
+        renderStoryCanvas();
+      }
+    }).catch(() => {});
+  }
 }
 
 function closeStoryModal() {
